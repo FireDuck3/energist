@@ -1620,3 +1620,23 @@ body.blackout .consent input { accent-color: var(--blue); }
   .policy-toc ol { columns: 1; }
   .policy-toc { padding: 16px 18px; }
 }
+
+/* ---- Обведена кнопка (зелений контур і текст) — «Відкрити в застосунку» у фреймі Figma «pop-up-map» ---- */
+.btn-outline { background: transparent; color: var(--indigo); box-shadow: inset 0 0 0 1px var(--indigo); }
+.btn-outline:hover { background: color-mix(in srgb, var(--indigo) 10%, transparent); }
+
+/* ---- Popup публічної станції (фрейм Figma «pop-up-map») ---- */
+.leaflet-popup-content:has(.station-popup) { width: 280px !important; }
+.station-popup .popup-body { gap: 6px; padding: 16px 18px 14px; font-family: var(--font-body); }
+.st-badge {
+  display: block; padding: 4px 12px; border-radius: 999px; background: var(--paper);
+  color: var(--indigo); font-weight: 600; font-size: .9rem;
+}
+.st-title { font-size: 1.15rem; font-weight: 600; color: var(--heading); margin: 2px 0 4px; }
+.station-popup .st-row, .station-popup .st-row .muted { color: color-mix(in srgb, var(--heading) 55%, var(--surface)); font-size: .92rem; font-weight: 500; }
+.station-popup .st-attr { font-size: .72rem; margin-top: 2px; }
+.st-actions .st-report { flex-basis: 100%; text-align: center; margin-top: 6px; }
+.station-popup .st-actions { display: grid; justify-items: start; gap: 8px; margin-top: 8px; }
+.station-popup .st-actions .btn { margin-top: 0; padding-inline: 16px; }
+.popup-body .btn-outline, body.blackout .popup-body .btn-outline { color: var(--indigo); }
+.station-popup .st-report { justify-self: center; }

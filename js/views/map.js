@@ -119,17 +119,20 @@ function stationDetails(st) {
 
 // Дії станції всередині картки-кнопки: клік і Enter не повинні доходити до самої картки.
 const stopInside = (e) => e.stopPropagation();
+// Як у фреймі Figma «pop-up-map»: зелена «Прокласти маршрут», обведена «Відкрити в застосунку»,
+// під ними — текстове посилання «Повідомити про проблему».
 const stationActions = (st, session) => h('div', { class: 'st-actions', onclick: stopInside, onkeydown: stopInside },
   h('a', { class: 'btn btn-primary btn-sm', href: routeUrl(st), target: '_blank', rel: 'noopener' }, 'Прокласти маршрут'),
-  safeUrl(st.operator_url) && h('a', { class: 'btn btn-secondary btn-sm', href: safeUrl(st.operator_url), target: '_blank', rel: 'noopener' }, 'Відкрити в застосунку оператора'),
-  session && h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onclick: () => {
+  safeUrl(st.operator_url) && h('a', { class: 'btn btn-outline btn-sm', href: safeUrl(st.operator_url), target: '_blank', rel: 'noopener',
+    title: 'Відкрити в застосунку оператора' }, 'Відкрити в застосунку'),
+  session && h('button', { type: 'button', class: 'link-btn st-report', onclick: () => {
     openReport({ targetType: 'station', targetId: st.id, title: st.name ?? st.operator ?? 'Зарядна станція' }, session); } }, 'Повідомити про проблему'));
 
-function stationPopup(st, session) {
+export function stationPopup(st, session) {
   return h('div', { class: 'popup station-popup' },
     h('div', { class: 'popup-body' },
-      h('span', { class: 'source-badge source-public' }, withIcon('plug', 'Публічна станція', { size: 14 })),
-      h('b', {}, st.name ?? st.operator ?? 'Зарядна станція'),
+      h('span', { class: 'st-badge' }, 'Публічна станція'),
+      h('b', { class: 'st-title' }, st.name ?? st.operator ?? 'Зарядна станція'),
       ...stationDetails(st), stationActions(st, session)));
 }
 

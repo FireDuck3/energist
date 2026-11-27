@@ -12,7 +12,7 @@ const authHeaders = (cfg) => ({ apikey: cfg.anonKey, Authorization: `Bearer ${cf
 const CONNECTOR_LABELS = { type2: 'Type 2', ccs2: 'CCS2', chademo: 'CHAdeMO', gbt: 'GB/T', tesla: 'Tesla' };
 export const connectorLabel = (type) => CONNECTOR_LABELS[type] ?? 'Інший';
 
-export const statusLabel = (_station) => 'Статус невідомий'; // офіційних інтеграцій з операторами ще немає
+export const statusLabel = (_station) => 'Невідомий'; // значення рядка «Статус: …»; офіційних інтеграцій з операторами ще немає
 
 export const routeUrl = ({ lat, lng }) => `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
 
