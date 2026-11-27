@@ -15,6 +15,11 @@ const MARK = `<svg class="logo-w" width="27" height="19" viewBox="0 0 27 19" fil
 <path d="M21.53 5.35697C19.427 4.81509 19.4842 3.20643 19.7742 1.93349C19.8967 1.3954 20.4654 1.07929 21.0002 1.2171L25.8046 2.45505C26.3395 2.59286 26.6778 3.1416 26.5283 3.67331C26.1853 4.8927 25.4804 6.37488 23.2153 5.79122L21.53 5.35697Z" fill="var(--logo-ink)"/>
 </svg>`;
 
+// Лише знак «W» (без «attway») — декоративний, напр. блідий знак у картках «Як це працює?».
+export function logoW(cls = 'logo-w-wrap') {
+  return h('span', { class: cls, 'aria-hidden': 'true', html: MARK });
+}
+
 // «Wattway»: знак замість «W» і «attway» шрифтом Rubik, як у шапці макета.
 export function logoMark() {
   return h('span', { class: 'logo-word', 'aria-label': 'Wattway' },
