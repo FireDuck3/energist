@@ -10,9 +10,15 @@ import { privacyNote, consentField } from './privacy.js';
 
 const ROLES = [['guest', 'plug', 'Шукаю зарядку'], ['host', 'sun', 'Маю енергію для продажу']];
 const TEXT = {
-  signin: { title: 'Вхід', lead: 'Раді бачити вас знову', submit: 'Увійти' },
-  signup: { title: 'Створити акаунт', lead: 'Реєстрація займає хвилину', submit: 'Створити акаунт' },
+  signin: { title: 'Вхід', submit: 'Увійти' },
+  signup: { title: 'Реєстрація', submit: 'Зареєструватись' },
 };
+
+// Перемикач «Вхід | Реєстрація» як у фреймах Figma «reg-light-pc» / «log-light-mob» (той самий вигляд,
+// що й вкладки у вікні входу). Тут це посилання між сторінками #/login і #/signup.
+const authTabs = (mode) => h('nav', { class: 'auth-tabs', 'aria-label': 'Вхід або реєстрація' },
+  [['signin', '#/login', 'Вхід'], ['signup', '#/signup', 'Реєстрація']].map(([m, href, label]) =>
+    h('a', { href, class: m === mode ? 'active' : '', 'aria-current': m === mode ? 'page' : null }, label)));
 
 // Вихід: повідомлення і повернення на головну, де знову видно «Увійти» й «Реєстрація».
 export async function logOut(session) {
@@ -98,19 +104,16 @@ function renderAuthPage(mode, root, session) {
     // Вхід через Google відкриває сторінку Google і повертає на сайт уже із сесією (js/oauth.js).
     const google = session.service?.signInWithGoogle && [
       h('div', { class: 'auth-divider' }, 'або'),
-      h('button', { type: 'button', class: 'btn btn-secondary btn-lg btn-block', disabled: st.busy, onclick: googleSignIn },
-        signup ? 'Продовжити з Google' : 'Увійти через Google')];
+      h('button', { type: 'button', class: 'btn btn-secondary btn-lg btn-block auth-google', disabled: st.busy, onclick: googleSignIn },
+        'Увійти через Google')];
 
     card.replaceChildren(
       h('div', { class: 'auth-brand' }, logoMark()),
-      h('h1', {}, text.title),
-      h('p', { class: 'muted auth-lead' }, text.lead),
+      h('h1', { class: 'sr-only' }, text.title), // у макеті заголовка немає — його роль виконує перемикач
+      authTabs(mode),
       form,
       ...(google || []),
-      ...(signup ? [] : [privacyNote()]), // при реєстрації посилання вже є в чекбоксі згоди
-      h('p', { class: 'auth-switch' },
-        signup ? 'Вже є акаунт? ' : 'Ще немає акаунта? ',
-        h('a', { href: signup ? '#/login' : '#/signup' }, signup ? 'Увійти' : 'Зареєструватися')));
+      ...(signup ? [] : [privacyNote()])); // при реєстрації посилання вже є в чекбоксі згоди
     const bad = card.querySelector('[aria-invalid="true"]');
     (bad ?? card.querySelector('input:not([disabled])'))?.focus();
   }
@@ -157,7 +160,7 @@ function renderAuthPage(mode, root, session) {
         try {
           await session.saveProfile({ name: displayName(st), role: st.role });
         } catch (e) {
-          st.error = 'Акаунт створено, але профіль не збережено. Натисніть «Створити акаунт» ще раз';
+          st.error = 'Акаунт створено, але профіль не збережено. Натисніть «Зареєструватись» ще раз';
           st.errorCode = e.code ?? '';
           return;
         }

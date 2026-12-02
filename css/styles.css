@@ -764,8 +764,8 @@ input.input { height: 44px; }
 .auth-brand .logo-mark { width: 32px; height: 32px; font-size: .95rem; }
 .auth-reason { background: var(--indigo-soft); color: var(--indigo); font-weight: 600; border-radius: 12px; padding: 10px 14px; }
 .auth-tabs { display: grid; grid-template-columns: 1fr 1fr; background: var(--surface-2); border-radius: 999px; padding: 4px; }
-.auth-tabs button { border: 0; background: none; border-radius: 999px; padding: 9px 0; font: inherit; font-weight: 600; color: var(--muted); cursor: pointer; transition: color .2s, background-color .25s, box-shadow .25s; }
-.auth-tabs button.active { background: var(--surface); color: var(--indigo); box-shadow: var(--shadow); }
+.auth-tabs button, .auth-tabs a { text-align: center; text-decoration: none; border: 0; background: none; border-radius: 999px; padding: 9px 0; font: inherit; font-weight: 600; color: var(--muted); cursor: pointer; transition: color .2s, background-color .25s, box-shadow .25s; }
+.auth-tabs button.active, .auth-tabs a.active { background: var(--surface); color: var(--indigo); box-shadow: var(--shadow); }
 .auth-form { display: grid; gap: 12px; }
 .auth-links { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .link-btn { border: 0; background: none; padding: 4px 0; font: inherit; font-size: .92rem; font-weight: 600; color: var(--indigo); cursor: pointer; }
@@ -968,14 +968,11 @@ input.input { height: 44px; }
 .auth-page { padding: 40px 16px 56px; display: grid; justify-items: center; }
 .auth-card { width: 100%; max-width: 460px; padding: 32px; display: grid; gap: 14px; justify-items: stretch; }
 .auth-card h1 { font-size: 1.6rem; margin: 0; }
-.auth-card .auth-lead { margin: -8px 0 4px; }
 .auth-card > .gate-icon { justify-self: center; }
 .auth-card > .btn { justify-self: stretch; text-align: center; }
 .auth-card .auth-brand { display: flex; align-items: center; gap: 10px; font-size: 1.15rem; }
 .auth-card .auth-brand .logo-mark { width: 32px; height: 32px; font-size: .95rem; }
 .auth-card .auth-error a.link-btn { text-decoration: none; }
-.auth-switch { margin: 0; text-align: center; color: var(--muted); }
-.auth-switch a { font-weight: 600; }
 .input[aria-invalid="true"] { border-color: var(--danger); }
 @media (max-width: 768px) {
   .auth-buttons { gap: 6px; }
@@ -1481,8 +1478,8 @@ body.blackout .btn-paper { background: var(--white); color: var(--dark-blue); } 
 .modal-auth { max-width: 420px; }
 .auth-brand { gap: 0; color: var(--logo-accent); }
 .auth-tabs { background: var(--surface); border: 1px solid var(--line); padding: 3px; }
-.auth-tabs button { color: var(--indigo); font-weight: 600; }
-.auth-tabs button.active { background: var(--paper); color: var(--heading); box-shadow: none; }
+.auth-tabs button, .auth-tabs a { color: var(--indigo); font-weight: 600; }
+.auth-tabs button.active, .auth-tabs a.active { background: var(--paper); color: var(--heading); box-shadow: none; }
 .auth-reason { background: var(--surface); color: var(--heading); }
 .auth-divider { color: var(--muted); font-size: .9rem; }
 .auth .btn-secondary, .auth-card .btn-secondary { background: color-mix(in srgb, var(--indigo) 40%, var(--paper)); color: var(--heading); box-shadow: none; }
