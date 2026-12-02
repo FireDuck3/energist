@@ -18,7 +18,7 @@ import * as profile from './views/profile.js';
 import * as bookings from './views/bookings.js';
 import * as admin from './views/admin.js';
 import * as privacy from './views/privacy.js';
-import { MODES, navFor, homeFor, modeForPath, chooseMode } from './mode.js';
+import { MODES, navFor, modeForPath, chooseMode, startRedirect } from './mode.js';
 import { openAuthModal } from './views/auth-modal.js';
 import { loginPage, signupPage, logOut } from './views/auth-page.js';
 import { createBell } from './views/bell.js';
@@ -79,7 +79,7 @@ function renderHeader() {
 
   document.getElementById('site-header').replaceChildren(
     h('div', { class: 'container header-inner' },
-      h('a', { class: 'logo', href: homeFor(mode), 'aria-label': 'Wattway — на головну' }, logoMark()),
+      h('a', { class: 'logo', href: '#/', 'aria-label': 'Wattway — на головну' }, logoMark()), // завжди головна, навіть коли режим обрано
       mode && h('nav', { class: 'segmented mode-switch', 'aria-label': 'Режим' },
         ['guest', 'host'].map((m) => h('button', { type: 'button', class: `segment${mode === m ? ' active' : ''}`,
           'aria-pressed': String(mode === m), 'aria-label': MODES[m].label, title: MODES[m].label, onclick: () => switchMode(m) },
@@ -134,9 +134,15 @@ function renderTabbar() {
 
 applyTheme();
 installRipple();
-// Повторний візит: режим уже обрано — одразу його головна, без екрана вибору.
-// replaceState не шле hashchange, тож роутер нижче одразу відкриє потрібну сторінку один раз.
-if (currentPath() === '/' && store.getState().mode) history.replaceState(null, '', homeFor(store.getState().mode));
+// Відкриття сайту на головній: хто ввійшов в акаунт — одразу на головну свого режиму, гість лишається
+// на головній. Чекаємо, поки сесія дізнається, чи людина ввійшла (до того статус — 'loading').
+// location.replace шле hashchange, тож роутер сам відкриє потрібну сторінку, а «Назад» не поверне на головну.
+if (currentPath() === '/') {
+  session.ready.then(() => {
+    const to = startRedirect({ path: currentPath(), mode: store.getState().mode, status: session.getState().status });
+    if (to) location.replace(to);
+  });
+}
 const appRoot = document.getElementById('app');
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
 startRouter({
