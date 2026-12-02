@@ -18,7 +18,7 @@ import * as profile from './views/profile.js';
 import * as bookings from './views/bookings.js';
 import * as admin from './views/admin.js';
 import * as privacy from './views/privacy.js';
-import { MODES, navFor, modeForPath, chooseMode, startRedirect } from './mode.js';
+import { MODES, navFor, modeForPath, chooseMode, startRedirect, headerLinks } from './mode.js';
 import { openAuthModal } from './views/auth-modal.js';
 import { loginPage, signupPage, logOut } from './views/auth-page.js';
 import { createBell } from './views/bell.js';
@@ -74,8 +74,8 @@ function renderHeader() {
   const path = currentPath();
   const signedIn = session.getState().status === 'signedIn';
   const unread = pilot.totalUnread();
-  // Профіль — у меню акаунта; чати й бронювання мають сенс лише після входу.
-  const links = !mode ? [] : navFor(mode).filter(([href]) => href !== '#/profile' && (signedIn || href === '#/map' || href === '#/host'));
+  // «Мої точки», бронювання й профіль — у меню профілю; у шапці лише «Карта» й «Чати» (див. headerLinks).
+  const links = headerLinks(mode, signedIn);
 
   document.getElementById('site-header').replaceChildren(
     h('div', { class: 'container header-inner' },

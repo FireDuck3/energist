@@ -38,6 +38,14 @@ export function navFor(mode) {
   return NAV[isMode(mode) ? mode : 'guest'];
 }
 
+// Пункти шапки (комп'ютер): «Мої точки», бронювання й профіль живуть у меню профілю, тож тут лише
+// «Карта» гостя й «Чати» (після входу). Нижня панель на телефоні й далі показує весь navFor(mode).
+const NOT_IN_HEADER = new Set(['#/profile', '#/host', '#/bookings', '#/host/bookings']);
+export function headerLinks(mode, signedIn) {
+  if (!isMode(mode)) return [];
+  return navFor(mode).filter(([href]) => !NOT_IN_HEADER.has(href) && (signedIn || href === '#/map'));
+}
+
 export function homeFor(mode) {
   return isMode(mode) ? MODES[mode].home : '#/';
 }
