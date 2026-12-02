@@ -1394,7 +1394,6 @@ body.blackout .btn-paper { background: var(--white); color: var(--dark-blue); } 
 .hero-landing h1 { font-size: clamp(2rem, 3.4vw, 3rem); margin: 0 0 28px; max-width: 14em; }
 .hero-landing .lead { max-width: 36em; margin: 0; }
 .hero-landing .hero-cta { margin: 40px 0 22px; gap: 18px; }
-.choice-btn.current { box-shadow: 0 0 0 3px color-mix(in srgb, var(--indigo) 40%, transparent); }
 .hero-chips { gap: 14px 18px; }
 .hero-chips li {
   background: transparent; border: 2px solid var(--chip-line); color: var(--text); box-shadow: none; backdrop-filter: none;
