@@ -7,7 +7,7 @@ test('головна: екран вибору — «Я роздаю енергі
   const store = createStore(memoryStorage());
   const cleanup = render({}, root, store);
   try {
-    eq([...root.querySelectorAll('h1, .section-title')].map((x) => x.textContent), ['Енергетичний Airbnb для України', 'Як це працює']);
+    eq([...root.querySelectorAll('h1, .section-title')].map((x) => x.textContent), ['Енергетичний Airbnb для України', 'Як це працює?']);
     // Як у макеті Figma: дві кнопки вибору режиму й чіпи з перевагами.
     eq([...root.querySelectorAll('.choice-btn-text')].map((x) => x.textContent), ['Знайти розетку', 'Здати свою енергію']);
     eq([...root.querySelectorAll('.choice-btn')].map((x) => x.title), ['Я шукаю енергію', 'Я роздаю енергію']);
@@ -29,4 +29,16 @@ test("головна: вибір режиму запам'ятовується і
     root.querySelector('.choice-btn-guest').click();
     eq([store.getState().mode, location.hash], ['guest', '#/map']);
   } finally { cleanup?.(); history.replaceState(null, '', before || location.pathname); }
+});
+
+test('головна: «Як це працює?» — дві картки з вкладкою режиму й нумерованими кроками, як у макеті', () => {
+  const root = document.createElement('div');
+  const cleanup = render({}, root, createStore(memoryStorage()));
+  try {
+    eq([...root.querySelectorAll('.how-card .how-tab')].map((x) => x.textContent), ['Я роздаю енергію', 'Я шукаю енергію']);
+    const cards = [...root.querySelectorAll('.how-card')];
+    eq(cards.map((c) => [...c.querySelectorAll('.how-step-num')].map((n) => n.textContent)), [['1', '2', '3', '4'], ['1', '2', '3', '4']]);
+    eq([...cards[1].querySelectorAll('.how-step-title')].map((x) => x.textContent), ['Пошук', 'Запит', 'Домовленість', 'Відгук']);
+    eq(cards.every((c) => c.querySelector('.how-mark svg')), true);
+  } finally { cleanup?.(); }
 });

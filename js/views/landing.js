@@ -2,20 +2,20 @@
 // Від вибору залежить увесь інтерфейс (js/mode.js); вибір запам'ятовується.
 import { h, revealOnScroll } from '../ui.js';
 import { MODES, chooseMode } from '../mode.js';
-import { icon, withIcon } from '../icons.js';
+import { icon, withIcon, logoW } from '../icons.js';
 
 const STEPS = {
   guest: [
-    { icon: 'search', title: 'Пошук', text: 'Знаходиш точку на карті поруч — з ціною, графіком і типом конектора' },
-    { icon: 'calendar', title: 'Запит', text: 'Обираєш час і чекаєш підтвердження господаря' },
-    { icon: 'message-circle', title: 'Домовленість', text: 'У чаті уточнюєш адресу, паркування й оплату' },
-    { icon: 'star', title: 'Відгук', text: 'Після зарядки завершуєш бронювання й оцінюєш господаря' },
+    { title: 'Пошук', text: 'Знаходиш точку на карті поруч — з ціною, графіком і типом конектора' },
+    { title: 'Запит', text: 'Обираєш час і чекаєш підтвердження господаря' },
+    { title: 'Домовленість', text: 'У чаті уточнюєш адресу, паркування й оплату' },
+    { title: 'Відгук', text: 'Після зарядки завершуєш бронювання й оцінюєш господаря' },
   ],
   host: [
-    { icon: 'map-pin', title: 'Точка', text: 'Додаєш СЕС: потужність, акумулятор, конектор, графік і ціну' },
-    { icon: 'bell', title: 'Запити', text: 'Отримуєш запити на бронювання й підтверджуєш зручні' },
-    { icon: 'message-circle', title: 'Зустріч', text: 'Домовляєшся з гостем у чаті про час і місце' },
-    { icon: 'coins', title: 'Заробіток', text: 'Надлишок енергії не пропадає, а репутація росте з відгуками' },
+    { title: 'Точка', text: 'Додаєш СЕС: потужність, акумулятор, конектор, графік і ціну' },
+    { title: 'Запити', text: 'Отримуєш запити на бронювання й підтверджуєш зручні' },
+    { title: 'Зустріч', text: 'Домовляєшся з гостем у чаті про час і місце' },
+    { title: 'Заробіток', text: 'Надлишок енергії не пропадає, а репутація росте з відгуками' },
   ],
 };
 
@@ -63,18 +63,22 @@ export function render(_params, root, store, session) { // session — для ch
           h('ul', { class: 'hero-chips', 'aria-label': 'Переваги WattWay' }, PERKS.map((p) => h('li', {}, p)))),
         h('div', { class: 'hero-art' }, h('img', { src: HERO_ART, alt: 'Будинок із сонячною станцією, що ділиться енергією' })))),
 
-    h('section', { class: 'section section-alt' },
+    // «Як це працює?» за фреймом Figma «How it work»: дві картки з вкладкою режиму, нумеровані кроки
+    // й блідий знак «W» у кутку.
+    h('section', { class: 'section section-alt how-section' },
       h('div', { class: 'container' },
-        h('h2', { class: 'section-title' }, 'Як це працює'),
-        h('div', { class: 'how-grid' }, ['host', 'guest'].map((mode) =>
-          h('div', { class: 'how-col' },
-            h('h3', { class: 'how-title' }, withIcon(MODES[mode].icon, MODES[mode].label, { size: 22 })),
-            h('ol', { class: 'steps steps-compact' }, STEPS[mode].map((s, i) =>
-              h('li', { class: 'step card', style: `--i: ${i}` },
-                h('span', { class: 'step-icon' }, icon(s.icon, { size: 22 })),
-                h('span', { class: 'step-num' }, `Крок ${i + 1}`),
-                h('h3', {}, s.title),
-                h('p', {}, s.text))))))))),
+        h('h2', { class: 'section-title' }, 'Як це працює?'),
+        h('div', { class: 'how-grid' }, ['host', 'guest'].map((mode, col) =>
+          h('article', { class: 'how-card', style: `--i: ${col}` },
+            h('h3', { class: 'how-tab' }, withIcon(MODES[mode].icon, MODES[mode].label, { size: 20 })),
+            h('div', { class: 'how-body' },
+              logoW('how-mark'),
+              h('ol', { class: 'how-steps' }, STEPS[mode].map((s, i) =>
+                h('li', { class: 'how-step' },
+                  h('span', { class: 'how-step-num', 'aria-hidden': 'true' }, String(i + 1)),
+                  h('div', {},
+                    h('b', { class: 'how-step-title' }, s.title),
+                    h('p', {}, s.text))))))))))),
   );
   const stopReveal = revealOnScroll(root.querySelectorAll('.section'));
   return () => { stopReveal(); };

@@ -269,27 +269,8 @@ body.blackout .btn-primary { color: #141833; }
 /* Поява секцій під час прокрутки (revealOnScroll) */
 .reveal { opacity: 0; transform: translateY(28px); transition: opacity .8s var(--ease), transform .8s var(--ease); }
 .reveal.in { opacity: 1; transform: none; }
-.reveal:not(.in) .step { opacity: 0; }
-.reveal.in .step { animation: rise .7s var(--ease) backwards; animation-delay: calc(.15s + var(--i, 0) * .09s); }
 .section-title { text-align: center; }
 .section-lead { text-align: center; color: var(--muted); max-width: 46em; margin: 0 auto 32px; font-size: 1.05rem; }
-
-.steps { list-style: none; padding: 0; margin: 32px 0 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
-.step {
-  padding: 28px 24px; border: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
-  transition: transform .35s var(--ease), box-shadow .35s var(--ease);
-}
-.step-icon {
-  width: 60px; height: 60px; border-radius: 18px; display: grid; place-items: center;
-  background: linear-gradient(135deg, var(--sky), var(--indigo-soft)); font-size: 1.6rem; margin-bottom: 16px;
-  transition: transform .45s var(--spring);
-}
-@media (hover: hover) {
-  .step:hover { transform: translateY(-6px); box-shadow: var(--shadow-hover); }
-  .step:hover .step-icon { transform: rotate(-8deg) scale(1.1); }
-}
-.step-num { display: block; color: var(--indigo); font-weight: 700; font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; }
-.step p { color: var(--muted); margin: 0; }
 
 .cta-band {
   position: relative; isolation: isolate; overflow: hidden;
@@ -396,12 +377,10 @@ a.bell-link:hover, button.bell-link:hover { background: var(--surface-2); }
   .hero-inner { grid-template-columns: 1fr; }
   .hero-art { order: -1; }
   .hero-art img { max-height: 320px; }
-  .steps { grid-template-columns: 1fr 1fr; }
 }
 
 @media (max-width: 768px) {
   .container { padding: 0 16px; }
-  .steps { grid-template-columns: 1fr; }
   .cta-band { flex-direction: column; align-items: flex-start; padding: 32px 24px; border-radius: 24px; }
   .section { padding: 48px 0; }
   .hero { padding: 28px 0 24px; }
@@ -1205,9 +1184,6 @@ button.segment { border: 0; background: none; font: inherit; cursor: pointer; }
 .mode-card-perks { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
 .mode-card-cta { margin-top: 6px; font-weight: 700; color: var(--indigo); }
 .how-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; margin-top: 24px; }
-.how-col { display: grid; gap: 12px; align-content: start; min-width: 0; }
-.how-title { margin: 0; }
-.steps-compact { grid-template-columns: 1fr 1fr; margin: 0; gap: 14px; }
 
 /* ---------- Кабінет господаря: карта точок і статистика ---------- */
 .host-stats .stat-link { text-decoration: none; color: inherit; }
@@ -1259,7 +1235,6 @@ body.blackout .stat-attention .stat-value { color: var(--sun); }
 }
 .tabbar[hidden] { display: none !important; }
 @media (max-width: 560px) {
-  .steps-compact { grid-template-columns: 1fr; }
 }
 
 /* ---------- Адмінпанель ---------- */
@@ -1355,7 +1330,6 @@ body.blackout .btn-paper { background: var(--white); color: var(--dark-blue); } 
 .demo-note > .with-icon, .hint > .with-icon, .saved-banner > .with-icon, .book-note > .with-icon { display: flex; }
 .segment { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .gate-icon { display: inline-grid; color: var(--indigo); }
-.step-icon { color: var(--heading); }
 .tab-icon { display: inline-grid; place-items: center; filter: none; }
 .map-fallback-icon { display: inline-grid; color: var(--muted); }
 .secure-icon { display: inline-grid; color: var(--ok); }
@@ -1365,7 +1339,6 @@ body.blackout .btn-paper { background: var(--white); color: var(--dark-blue); } 
 .modal-close, .search-clear, .search-remove, .composer-send { display: grid; place-items: center; }
 .chat-back { align-items: center; }
 .chat-ticks .icon { display: inline-grid; vertical-align: -1px; }
-.how-title .icon { color: var(--indigo); }
 .link-btn { color: var(--indigo); }
 
 /* ---- Чіпи: обведені пігулки (у макеті — «Перевага», контур 2px кольору --chip-line) ---- */
@@ -1433,9 +1406,6 @@ body.blackout .btn-paper { background: var(--white); color: var(--dark-blue); } 
 .hero-landing .hero-art img { border-radius: 0; box-shadow: none; animation: none; }
 @media (min-width: 901px) { .hero-landing .hero-art img { aspect-ratio: 521 / 647; max-height: 600px; } }
 .section-alt { background: var(--surface); }
-.step { background: var(--paper); border: 0; box-shadow: none; }
-.step-icon { background: var(--surface); }
-.step-num { color: var(--indigo); }
 
 /* ---- Особистий кабінет (PC2: меню ліворуч, картка профілю праворуч) ---- */
 .cabinet-page > h1 { margin-bottom: 28px; }
@@ -1627,3 +1597,38 @@ body.blackout .consent input { accent-color: var(--blue); }
 /* Rubik і там, де браузер чи Leaflet ставлять свій шрифт: кнопки й поля, кластери точок, «+/−» масштабу */
 button, input, select, textarea { font-family: inherit; }
 .marker-cluster div, .marker-cluster span, .leaflet-control-zoom a { font-family: var(--font-body); }
+
+/* ---- «Як це працює?» (фрейм Figma «How it work»): картки з вкладкою режиму, нумеровані кроки, блідий «W» ---- */
+.how-section .section-title { margin-bottom: 40px; }
+.how-grid { gap: 32px; margin-top: 0; max-width: 1080px; margin-inline: auto; }
+.how-card { display: grid; grid-template-rows: auto 1fr; min-width: 0; }
+.how-tab {
+  justify-self: start; margin: 0; padding: 14px 28px 10px; border-radius: 24px 24px 0 0;
+  background: var(--paper); color: var(--indigo); font: 600 1rem var(--font-body);
+}
+.how-body {
+  position: relative; overflow: hidden; isolation: isolate; min-height: 260px;
+  background: var(--paper); border-radius: 0 24px 24px 24px; padding: 18px 28px 32px;
+}
+.how-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 18px; max-width: 30em; }
+.how-step { display: grid; grid-template-columns: 40px 1fr; gap: 14px; align-items: start; }
+.how-step-num {
+  width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--surface); color: var(--heading); font-weight: 700;
+}
+.how-step-title { display: block; color: var(--heading); font-size: 1.05rem; }
+.how-step p { margin: 2px 0 0; color: var(--text); font-size: .92rem; line-height: 1.35; }
+/* Знак «W» логотипа — великий і блідий у правому нижньому куті, під текстом */
+.how-mark {
+  position: absolute; right: -16px; bottom: -56px; z-index: -1; width: 52%; max-width: 360px; pointer-events: none;
+  --logo-accent: color-mix(in srgb, var(--surface) 75%, var(--paper));
+  --logo-ink: color-mix(in srgb, var(--muted) 30%, var(--paper));
+  --logo-cut: var(--paper);
+}
+.how-mark svg { display: block; width: 100%; height: auto; }
+.reveal:not(.in) .how-card { opacity: 0; }
+.reveal.in .how-card { animation: rise .7s var(--ease) backwards; animation-delay: calc(.15s + var(--i, 0) * .12s); }
+@media (max-width: 768px) {
+  .how-body { padding: 16px 18px 28px; min-height: 0; }
+  .how-tab { padding: 12px 20px 8px; }
+}
