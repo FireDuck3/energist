@@ -18,7 +18,7 @@ import * as profile from './views/profile.js';
 import * as bookings from './views/bookings.js';
 import * as admin from './views/admin.js';
 import * as privacy from './views/privacy.js';
-import { MODES, navFor, homeFor, modeForPath, chooseMode, startRedirect } from './mode.js';
+import { MODES, navFor, modeForPath, chooseMode, startRedirect } from './mode.js';
 import { openAuthModal } from './views/auth-modal.js';
 import { loginPage, signupPage, logOut } from './views/auth-page.js';
 import { createBell } from './views/bell.js';
@@ -79,7 +79,7 @@ function renderHeader() {
 
   document.getElementById('site-header').replaceChildren(
     h('div', { class: 'container header-inner' },
-      h('a', { class: 'logo', href: homeFor(mode), 'aria-label': 'Wattway — на головну' }, logoMark()),
+      h('a', { class: 'logo', href: '#/', 'aria-label': 'Wattway — на головну' }, logoMark()), // завжди головна, навіть коли режим обрано
       mode && h('nav', { class: 'segmented mode-switch', 'aria-label': 'Режим' },
         ['guest', 'host'].map((m) => h('button', { type: 'button', class: `segment${mode === m ? ' active' : ''}`,
           'aria-pressed': String(mode === m), 'aria-label': MODES[m].label, title: MODES[m].label, onclick: () => switchMode(m) },
