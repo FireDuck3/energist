@@ -1,5 +1,5 @@
 import { test, eq } from './runner.js';
-import { MODES, navFor, homeFor, modeForPath, chooseMode, startRedirect } from '../js/mode.js';
+import { MODES, navFor, homeFor, modeForPath, chooseMode, startRedirect, headerLinks } from '../js/mode.js';
 
 test('режими: свої розділи для господаря й гостя', () => {
   eq(navFor('host').map(([href, , label]) => [href, label]),
@@ -37,4 +37,10 @@ test('старт на головній: гість (не ввійшов) лиш�
     [null, null, null, null]);
   eq([at('/', 'guest', 'signedIn'), at('/', 'host', 'signedIn'), at('/', 'host', 'demo')], ['#/map', '#/host', '#/host']);
   eq([at('/', null, 'signedIn'), at('/map', 'host', 'signedIn'), at('/privacy', 'guest', 'signedIn')], [null, null, null]);
+});
+
+test('шапка: без «Мої точки» й бронювань (вони в профілі) — лише «Карта» гостя й «Чати» після входу', () => {
+  const hrefs = (mode, signedIn) => headerLinks(mode, signedIn).map(([href]) => href);
+  eq([hrefs('guest', true), hrefs('host', true)], [['#/map', '#/chats'], ['#/chats']]);
+  eq([hrefs('guest', false), hrefs('host', false), hrefs(null, true)], [['#/map'], [], []]);
 });

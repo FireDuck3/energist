@@ -199,12 +199,14 @@ export function render(_params, root, store, session, userHistory, pilot) {
       resetLink());
     const sections = [
       ['account', 'Профіль', account],
-      ['bookings', 'Бронювання', pilotBox],
+      ['bookings', 'Мої бронювання', pilotBox],
       ['chats', 'Чати', chatsBox],
       ['charges', 'Історія зарядок', chargesBox],
     ];
     const menu = h('nav', { class: 'cabinet-menu card', 'aria-label': 'Меню особистого кабінету' });
     const content = h('div', { class: 'cabinet-content' });
+    // «Мої точки» (кабінет господаря) — пункт меню-посилання; з шапки його прибрано, тепер він тут.
+    const myPoints = h('a', { class: 'cabinet-menu-item', href: '#/host' }, 'Мої точки');
     const items = sections.map(([id, label, body]) => {
       const panel = h('div', { id: `cabinet-${id}` }, body);
       const button = h('button', {
@@ -214,6 +216,7 @@ export function render(_params, root, store, session, userHistory, pilot) {
         onclick: () => { activeSection = id; showSection(); },
       }, label);
       menu.append(button);
+      if (id === 'account') menu.append(myPoints); // одразу після «Профіль»
       content.append(panel);
       return { id, panel, button };
     });
@@ -225,12 +228,8 @@ export function render(_params, root, store, session, userHistory, pilot) {
       }
     }
     showSection();
-    const siteMenu = h('nav', { class: 'cabinet-site-menu', 'aria-label': 'Основні розділи WattWay' },
-      [['#/', 'Головна'], ['#/map', 'Карта зарядок'], ['#/host', 'Господар']]
-        .map(([href, label]) => h('a', { class: 'btn btn-secondary btn-sm', href }, label)));
     root.replaceChildren(h('div', { class: 'container cabinet-page' },
       h('h1', {}, 'Особистий кабінет'),
-      siteMenu,
       h('div', { class: 'cabinet-layout' }, menu, content)));
   }
 

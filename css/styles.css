@@ -783,7 +783,6 @@ input.input { height: 44px; }
 
 .cabinet-page { padding: 40px 16px 56px; }
 .cabinet-page > h1 { margin: 0 0 24px; }
-.cabinet-site-menu { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
 .conversation { display: grid; gap: 16px; min-width: 0; }
 .conversation form { display: grid; gap: 10px; }
 .conversation textarea { width: 100%; resize: vertical; }
@@ -797,6 +796,7 @@ input.input { height: 44px; }
   align-items: start;
 }
 .cabinet-menu { display: grid; gap: 4px; padding: 8px; }
+a.cabinet-menu-item { display: flex; align-items: center; text-decoration: none; } /* «Мої точки» — посилання, на вигляд як інші пункти */
 .cabinet-menu-item {
   padding: 10px 12px;
   min-height: 44px;
@@ -1427,7 +1427,6 @@ body.blackout .btn-paper { background: var(--white); color: var(--dark-blue); } 
 .goal-option:disabled { opacity: .6; cursor: not-allowed; }
 .profile-actions { align-items: center; margin-top: 6px; }
 .profile-logout { color: var(--indigo); padding-left: 16px; padding-right: 16px; }
-.cabinet-site-menu .btn-secondary { background: transparent; }
 
 /* ---- Кабінет господаря (PC2: «Запити гостей» і сітка карток точок) ---- */
 .host-cabinet { padding-top: 40px; display: grid; gap: 0; }
@@ -1530,7 +1529,6 @@ body.blackout .auth .btn-secondary, body.blackout .auth-card .btn-secondary { ba
      Правило для двох колонок вище стоїть без медіазапиту, тож тут його треба скасувати явно. */
   .cabinet-page { padding-top: 24px; }
   .cabinet-page > h1 { font-size: 2rem; margin-bottom: 18px; }
-  .cabinet-site-menu { display: none; } /* на телефоні ці розділи вже є в нижній панелі */
   .cabinet-layout { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .cabinet-menu { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 10px; gap: 6px; }
   .cabinet-menu-item { text-align: left; font-size: 1rem; padding: 10px 12px; }
