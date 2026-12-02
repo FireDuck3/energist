@@ -50,7 +50,7 @@ test('loadStationDetails: повний рядок або null', async () => {
 
 test('routeUrl, statusLabel, connectorLabel', () => {
   eq(routeUrl({ lat: 49.23, lng: 28.46 }), 'https://www.google.com/maps/dir/?api=1&destination=49.23,28.46');
-  eq(statusLabel({ status: 'unknown' }), 'Статус невідомий');
+  eq(statusLabel({ status: 'unknown' }), 'Невідомий'); // у popup: «Статус: Невідомий», як у макеті
   eq(connectorLabel('ccs2'), 'CCS2'); eq(connectorLabel('gbt'), 'GB/T'); eq(connectorLabel('x'), 'Інший');
 });
 
