@@ -1652,3 +1652,24 @@ button, input, select, textarea { font-family: inherit; }
 .station-popup .st-actions .btn { margin-top: 0; padding-inline: 16px; }
 .popup-body .btn-outline, body.blackout .popup-body .btn-outline { color: var(--indigo); }
 .station-popup .st-report { justify-self: center; }
+
+/* ---- Фільтри карти (фрейм Figma «add-pc-example»): підпис над групою, зелені чіпи, повзунок з білою ручкою ---- */
+.filters { gap: 14px; }
+.filter-row { row-gap: 8px; }
+.filter-label {
+  width: 100%; text-transform: none; letter-spacing: 0;
+  color: var(--heading); font-size: .95rem; font-weight: 500;
+}
+.filter-row:has(.range) .filter-label { width: auto; } /* «Ціна» — в один рядок із повзунком */
+.filters .chip:not(.active) { color: var(--indigo); }
+.filters .chip:disabled { opacity: .45; cursor: not-allowed; }
+.range {
+  -webkit-appearance: none; appearance: none; height: 8px; border-radius: 999px; background:
+    linear-gradient(var(--indigo), var(--indigo)) 0 / var(--fill, 100%) 100% no-repeat, var(--surface-2);
+}
+.range::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none; width: 20px; height: 20px; border-radius: 50%;
+  background: var(--white); box-shadow: 0 1px 4px rgba(6, 3, 22, .3); cursor: pointer;
+}
+.range::-moz-range-thumb { width: 20px; height: 20px; border: 0; border-radius: 50%; background: var(--white); box-shadow: 0 1px 4px rgba(6, 3, 22, .3); cursor: pointer; }
+.range:focus-visible { outline-offset: 4px; }

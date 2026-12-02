@@ -229,6 +229,8 @@ export function render(_params, root, store, session, userHistory, pilot) {
       chip(withIcon('battery', 'Доступна під час блекауту', { size: 14 }), f.blackoutReady, () => store.setFilters({ blackoutReady: !f.blackoutReady })));
     if (Number(priceInput.value) !== f.maxPrice) priceInput.value = f.maxPrice;
     priceLabel.textContent = `до ${f.maxPrice} грн`;
+    // Зелена заливка доріжки до повзунка, як у макеті (фрейм Figma «add-pc-example»).
+    priceInput.style.setProperty('--fill', `${((f.maxPrice - priceInput.min) / (priceInput.max - priceInput.min)) * 100}%`);
     const active = [f.device, f.maxPrice < 25, f.minRating > 0, f.availableNow, f.connectors.length, f.power, f.radiusKm, f.only24h, f.blackoutReady].filter(Boolean).length;
     filtersToggle.replaceChildren(withIcon('sliders', active ? `Фільтри · ${active}` : 'Фільтри'));
   }
