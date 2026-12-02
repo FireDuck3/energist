@@ -42,3 +42,12 @@ test('головна: «Як це працює?» — дві картки з в�
     eq(cards.every((c) => c.querySelector('.how-mark svg')), true);
   } finally { cleanup?.(); }
 });
+
+test('головна: обидві кнопки вибору режиму однакового кольору (зелені, btn-primary)', () => {
+  const root = document.createElement('div');
+  const cleanup = render({}, root, createStore(memoryStorage()));
+  try {
+    eq([...root.querySelectorAll('.choice-btn')].map((b) => b.classList.contains('btn-primary')), [true, true]);
+    eq(root.querySelectorAll('.choice-btn.btn-secondary').length, 0);
+  } finally { cleanup?.(); }
+});
