@@ -48,10 +48,11 @@
   --radius: 20px;
   --radius-sm: 12px;
   --header-h: 76px;
-  --font-body: 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-display: 'Montserrat Alternates', 'Manrope', system-ui, sans-serif;
-  --font-logo: 'Rubik', 'Manrope', system-ui, sans-serif;
-  --font-chip: 'Inter', 'Manrope', system-ui, sans-serif;
+  /* Увесь сайт — Rubik (текст, заголовки, логотип, чіпи); змінні лишаються, щоб місця використання не мінялись */
+  --font-body: 'Rubik', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: var(--font-body);
+  --font-logo: var(--font-body);
+  --font-chip: var(--font-body);
   --ease: cubic-bezier(.22, .8, .24, 1);
   --spring: cubic-bezier(.34, 1.56, .64, 1);
 }
@@ -107,7 +108,7 @@ body.modal-open { overflow: hidden; }
 main { flex: 1; }
 
 h1, h2, h3 { line-height: 1.2; margin: 0 0 .5em; color: var(--heading); }
-/* Текстові стилі Figma: h1 pc 48 / mob 32, h2 pc 36 / mob 26 — Montserrat Alternates Bold; h3 — Manrope SemiBold. */
+/* Текстові стилі Figma: h1 pc 48 / mob 32, h2 pc 36 / mob 26 — Bold; h3 — SemiBold (шрифт Rubik). */
 h1 { font-family: var(--font-display); font-size: clamp(2rem, 3.4vw, 3rem); font-weight: 700; line-height: 1.1; }
 h2 { font-family: var(--font-display); font-size: clamp(1.5rem, 2.4vw, 2.25rem); font-weight: 700; }
 h3 { font-size: 1.15rem; font-weight: 600; }
@@ -480,7 +481,7 @@ body.blackout .source-solar { color: var(--sun); }
 .pin-wrap { background: none; border: 0; }
 .pin {
   transform: translate(-50%, -50%); display: inline-flex; align-items: center; gap: 4px;
-  padding: 4px 10px 4px 6px; border-radius: 999px; font: 700 13px/1.2 'Inter', sans-serif; white-space: nowrap;
+  padding: 4px 10px 4px 6px; border-radius: 999px; font: 700 13px/1.2 var(--font-body); white-space: nowrap;
   background: #fff; color: #272525; box-shadow: 0 2px 8px rgba(20, 24, 51, .25); border: 2px solid transparent;
   transition: transform .15s;
 }
@@ -497,10 +498,10 @@ body.blackout .pin:not(.pin-dimmed) { box-shadow: 0 0 0 4px rgba(255, 201, 74, .
 .leaflet-popup-content { margin: 0; width: 240px !important; }
 .leaflet-popup-tip { background: var(--surface); }
 .popup img { width: 100%; height: 110px; object-fit: cover; }
-.popup-body { padding: 10px 12px 12px; display: grid; gap: 4px; font: 14px/1.4 'Inter', sans-serif; }
+.popup-body { padding: 10px 12px 12px; display: grid; gap: 4px; font: 14px/1.4 var(--font-body); }
 .popup-body .btn { margin-top: 6px; color: #fff; }
 body.blackout .popup-body .btn { color: #141833; }
-.leaflet-container { font-family: 'Inter', sans-serif; }
+.leaflet-container { font-family: var(--font-body); }
 .leaflet-tile-pane { filter: saturate(.45) brightness(1.04) hue-rotate(-8deg); transition: filter .4s ease; }
 body.blackout .leaflet-tile-pane { filter: invert(1) hue-rotate(195deg) brightness(.82) contrast(.92) saturate(.5); }
 body.blackout .leaflet-control-zoom a, body.blackout .leaflet-control-attribution { background: var(--surface); color: var(--muted); }
@@ -1333,7 +1334,7 @@ a { color: var(--indigo); }
 .field-label { text-transform: none; letter-spacing: 0; font-size: .9rem; font-weight: 600; color: var(--label); }
 :focus-visible { outline-color: color-mix(in srgb, var(--indigo) 60%, transparent); }
 
-/* ---- Кнопки: пігулки Manrope Bold ---- */
+/* ---- Кнопки: пігулки Rubik Bold ---- */
 .btn { font-family: var(--font-body); font-weight: 700; }
 .btn-lg { min-height: 64px; padding: 0 40px; font-size: 1.15rem; gap: 10px; }
 .btn-primary { background: var(--indigo); color: var(--on-accent); box-shadow: none; }
@@ -1620,3 +1621,7 @@ body.blackout .consent input { accent-color: var(--blue); }
   .policy-toc ol { columns: 1; }
   .policy-toc { padding: 16px 18px; }
 }
+
+/* Rubik і там, де браузер чи Leaflet ставлять свій шрифт: кнопки й поля, кластери точок, «+/−» масштабу */
+button, input, select, textarea { font-family: inherit; }
+.marker-cluster div, .marker-cluster span, .leaflet-control-zoom a { font-family: var(--font-body); }
