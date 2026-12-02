@@ -1,5 +1,5 @@
 import { test, eq } from './runner.js';
-import { MODES, navFor, homeFor, modeForPath, chooseMode } from '../js/mode.js';
+import { MODES, navFor, homeFor, modeForPath, chooseMode, startRedirect } from '../js/mode.js';
 
 test('режими: свої розділи для господаря й гостя', () => {
   eq(navFor('host').map(([href, , label]) => [href, label]),
@@ -29,4 +29,12 @@ test('chooseMode: зберігає режим і мовчки оновлює р�
   eq(chooseMode('guest', { store, session: { getState: () => ({ status: 'signedIn', profile: { name: 'Олег', role: 'guest' } }) } }), '#/map');
   eq(saved.length, 1); // роль уже guest — не пишемо
   eq(chooseMode('guest', { store, session: { getState: () => ({ status: 'signedOut' }) } }), '#/map');
+});
+
+test('старт на головній: гість (не ввійшов) лишається на головній, хто ввійшов — на головну свого режиму', () => {
+  const at = (path, mode, status) => startRedirect({ path, mode, status });
+  eq([at('/', 'guest', 'signedOut'), at('/', 'host', 'signedOut'), at('/', 'host', 'unavailable'), at('/', 'host', 'needsProfile')],
+    [null, null, null, null]);
+  eq([at('/', 'guest', 'signedIn'), at('/', 'host', 'signedIn'), at('/', 'host', 'demo')], ['#/map', '#/host', '#/host']);
+  eq([at('/', null, 'signedIn'), at('/map', 'host', 'signedIn'), at('/privacy', 'guest', 'signedIn')], [null, null, null]);
 });

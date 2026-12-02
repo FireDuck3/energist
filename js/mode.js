@@ -42,6 +42,13 @@ export function homeFor(mode) {
   return isMode(mode) ? MODES[mode].home : '#/';
 }
 
+// Відкриття сайту на головній (#/): гість (не ввійшов в акаунт) щоразу бачить головну з вибором режиму,
+// а хто ввійшов — одразу потрапляє на головну свого режиму. Повертає адресу переходу або null.
+export function startRedirect({ path, mode, status }) {
+  const signedIn = status === 'signedIn' || status === 'demo';
+  return path === '/' && signedIn && isMode(mode) ? homeFor(mode) : null;
+}
+
 // Сторінки, що однозначно належать режиму, перемикають на нього (напр., посилання на кабінет господаря).
 // Картка точки й чати спільні: господар дивиться свою точку, не стаючи гостем.
 export function modeForPath(path) {
