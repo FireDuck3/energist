@@ -1,5 +1,5 @@
 // Чисті функції пошуку й фільтрів для карти: відстань, радіус, роз'єми, потужність. Без DOM і стану.
-import { plural } from './ui.js';
+import { t, tPlural } from './i18n.js';
 
 export const RADII = [1, 5, 10, 25, 50];
 
@@ -78,6 +78,6 @@ export function nearestN(items, point, n = 50) {
 }
 
 export function resultsLabel(spotCount, stationCount) {
-  const spots = `Знайдено ${spotCount} ${plural(spotCount, ['точку', 'точки', 'точок'])}`;
-  return stationCount ? `${spots} · ${stationCount} ${plural(stationCount, ['публічна станція', 'публічні станції', 'публічних станцій'])}` : spots;
+  const spots = t('Знайдено {count} {spots}', { count: spotCount, spots: tPlural(spotCount, ['точку', 'точки', 'точок']) });
+  return stationCount ? `${spots} · ${stationCount} ${tPlural(stationCount, ['публічна станція', 'публічні станції', 'публічних станцій'])}` : spots;
 }

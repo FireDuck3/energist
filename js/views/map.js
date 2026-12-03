@@ -1,6 +1,7 @@
 // Карта і список точок — шлях Саші, частина 1.
 import { h, stars, spotCover, plural } from '../ui.js';
 import { icon, iconSvg, withIcon } from '../icons.js';
+import { t, tPlural, locale } from '../i18n.js';
 import { filterSpots, spotRating, isLiveInBlackout, isOpenAt, normalizeQuery } from '../filters.js';
 import { RADII, POWER_BANDS, CONNECTOR_FILTERS, distanceKm, matchSpotExtra, matchStation, sortByDistance, nearest, nearestN, resultsLabel } from '../map-filters.js';
 import { locate, geoMessage } from '../geolocate.js';
@@ -97,7 +98,7 @@ export function stationPin(station) {
   });
 }
 
-const fmtDate = (iso) => (iso ? new Date(iso).toLocaleDateString('uk-UA') : 'невідомо');
+const fmtDate = (iso) => (iso ? new Date(iso).toLocaleDateString(locale()) : t('невідомо'));
 
 // Деталі станції для popup і списку: показуємо лише те, що справді відомо.
 function stationDetails(st) {

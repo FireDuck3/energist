@@ -1,5 +1,6 @@
 import { test, eq } from './runner.js';
 import { RADII, POWER_BANDS, distanceKm, spotConnector, stationConnectors, matchSpotExtra, matchStation, sortByDistance, nearest, resultsLabel } from '../js/map-filters.js';
+import { setLang } from '../js/i18n.js';
 import { DEFAULT_FILTERS } from '../js/filters.js';
 
 const F = (o = {}) => ({ ...DEFAULT_FILTERS, ...o });
@@ -87,4 +88,11 @@ test('nearestN: найближчі до точки, відсортовані, н
   const out = nearestN(pts, { lat: 49.5, lng: 28 }, 50);
   eq([out.length, out[0].id, out.every((p, i) => i === 0 || Math.abs(p.lat - 49.5) >= Math.abs(out[i - 1].lat - 49.5) - 1e-9)], [50, 50, true]);
   eq(nearestN(pts.slice(0, 3), { lat: 49, lng: 28 }, 50).length, 3);
+});
+
+test('resultsLabel англійською', () => {
+  setLang('en');
+  try {
+    eq([resultsLabel(1, 0), resultsLabel(3, 21)], ['Found 1 spot', 'Found 3 spots · 21 public stations']);
+  } finally { setLang('uk'); }
 });

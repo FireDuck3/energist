@@ -1,5 +1,6 @@
 // Довіра: рейтинг господаря, підписи рейтингів, причини скарг і тексти помилок. Чисті функції.
-import { plural } from './ui.js';
+import { decimal } from './ui.js';
+import { t, tPlural } from './i18n.js';
 
 export const REPORT_REASONS = {
   spot: [
@@ -35,8 +36,8 @@ export function hostRating(spots, ownerId) {
 }
 
 export function ratingLabel(avg, count, kind) {
-  if (!count || avg == null) return kind === 'host' ? 'Новий господар' : 'Нова точка';
-  return `★ ${avg.toFixed(1).replace('.', ',')} · ${count} ${plural(count, ['відгук', 'відгуки', 'відгуків'])}`;
+  if (!count || avg == null) return kind === 'host' ? t('Новий господар') : t('Нова точка');
+  return `★ ${decimal(avg.toFixed(1))} · ${count} ${tPlural(count, ['відгук', 'відгуки', 'відгуків'])}`;
 }
 
 export function validateReport({ reason, details = '' }, type) {

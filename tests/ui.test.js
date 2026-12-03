@@ -1,5 +1,6 @@
 import { test, eq } from './runner.js';
-import { h, openModal, closeAllModals, revealOnScroll, installRipple } from '../js/ui.js';
+import { h, openModal, closeAllModals, revealOnScroll, installRipple, formatDate, monthLabel, stars } from '../js/ui.js';
+import { setLang } from '../js/i18n.js';
 
 test('модалка не закривається, якщо натиснули всередині, а відпустили на фоні', () => {
   let closed = 0;
@@ -75,4 +76,20 @@ test('closeAllModals закриває всі відкриті вікна й по
   openModal(document.createElement('div'), { onClose: () => closed++ });
   closeAllModals();
   eq([closed, document.querySelectorAll('.modal-overlay').length, document.body.classList.contains('modal-open')], [2, 0, false]);
+});
+
+test('formatDate і monthLabel — мовою інтерфейсу', () => {
+  const uk = [formatDate('2026-10-30'), monthLabel(new Date(2026, 9, 1))];
+  setLang('en');
+  try {
+    eq([uk, [formatDate('2026-10-30'), monthLabel(new Date(2026, 9, 1))]], [['30 жов', 'жов'], ['30 Oct', 'Oct']]);
+  } finally { setLang('uk'); }
+});
+
+test('stars — десятковий знак і «новий» мовою інтерфейсу', () => {
+  const uk = [stars(4.5, 3).textContent, stars(0).textContent];
+  setLang('en');
+  try {
+    eq([uk, [stars(4.5, 3).textContent, stars(0).textContent]], [['★ 4,5 (3)', '★ новий'], ['★ 4.5 (3)', '★ new']]);
+  } finally { setLang('uk'); }
 });

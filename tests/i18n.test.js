@@ -77,3 +77,8 @@ test('i18n: locale під мову', () => {
   i.setLang('en');
   eq([uk, i.locale()], ['uk-UA', 'en-GB']);
 });
+
+test('словник: dev-сервер віддає лістинг теки js/ (на ньому тримається тест словника)', async () => {
+  const html = await (await fetch('../js/')).text();
+  eq(/href="app\.js"/.test(html), true);
+});

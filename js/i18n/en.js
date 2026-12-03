@@ -33,4 +33,15 @@ export const EN = {
   'WattWay · Вінниця, 2026': 'WattWay · Vinnytsia, 2026',
   'Політика конфіденційності': 'Privacy policy',
   'Підтримка': 'Support',
+
+  // ---- Спільні хелпери (js/ui.js, js/trust.js, js/map-filters.js) ----
+  'новий': 'new',
+  'Рейтинг {rating}': 'Rating {rating}',
+  'Новий господар': 'New host',
+  'Нова точка': 'New spot',
+  'відгук|відгуки|відгуків': ['review', 'reviews'],
+  'Знайдено {count} {spots}': 'Found {count} {spots}',
+  'точку|точки|точок': ['spot', 'spots'],
+  'публічна станція|публічні станції|публічних станцій': ['public station', 'public stations'],
+  'невідомо': 'unknown',
 };
