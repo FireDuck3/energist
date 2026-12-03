@@ -1,15 +1,17 @@
 // Розмова «як у Telegram»: дні, галочки, прев'ю, пошук, злиття повідомлень, дії бронювання. Чисті функції.
 import { kyivNow, addDays } from './calendar.js';
 import { normalizeQuery } from './filters.js';
+import { t, getLang } from './i18n.js';
 
+const MONTHS_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const MONTHS_GEN = ['січня', 'лютого', 'березня', 'квітня', 'травня', 'червня', 'липня', 'серпня', 'вересня', 'жовтня', 'листопада', 'грудня'];
 const pad = (n) => String(n).padStart(2, '0');
 
 export function dayLabel(day, now) {
   const today = kyivNow(now).day;
-  if (day === today) return 'Сьогодні';
-  if (day === addDays(today, -1)) return 'Вчора';
-  const label = `${Number(day.slice(8, 10))} ${MONTHS_GEN[Number(day.slice(5, 7)) - 1]}`;
+  if (day === today) return t('Сьогодні');
+  if (day === addDays(today, -1)) return t('Вчора');
+  const label = `${Number(day.slice(8, 10))} ${(getLang() === 'en' ? MONTHS_EN : MONTHS_GEN)[Number(day.slice(5, 7)) - 1]}`;
   return day.slice(0, 4) === today.slice(0, 4) ? label : `${label} ${day.slice(0, 4)}`;
 }
 
@@ -33,8 +35,8 @@ export function messageTicks(msg, me, counterpartReadAt) {
 }
 
 export function chatPreview(chat) {
-  if (!chat.last_message_body) return 'Немає повідомлень';
-  return chat.last_message_mine ? `Ви: ${chat.last_message_body}` : chat.last_message_body;
+  if (!chat.last_message_body) return t('Немає повідомлень');
+  return chat.last_message_mine ? t('Ви: {text}', { text: chat.last_message_body }) : chat.last_message_body;
 }
 
 export function filterChats(chats, query) {
@@ -91,9 +93,9 @@ const STATUS_TEXT = {
 
 export function systemEvents(booking) {
   const events = [];
-  if (booking.created_at) events.push({ id: `sys-created-${booking.id}`, system: true, created_at: booking.created_at, text: 'Запит на бронювання надіслано' });
+  if (booking.created_at) events.push({ id: `sys-created-${booking.id}`, system: true, created_at: booking.created_at, text: t('Запит на бронювання надіслано') });
   const text = STATUS_TEXT[booking.status];
-  if (text && booking.status_changed_at) events.push({ id: `sys-status-${booking.id}`, system: true, created_at: booking.status_changed_at, text });
+  if (text && booking.status_changed_at) events.push({ id: `sys-status-${booking.id}`, system: true, created_at: booking.status_changed_at, text: t(text) });
   return events;
 }
 

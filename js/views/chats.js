@@ -7,6 +7,7 @@ import {
   groupByDay, messageTicks, chatPreview, filterChats, mergeMessages, bookingActions, systemEvents, isTypingFresh, TYPING_TTL_MS, chatClosed,
 } from '../chat-view-model.js';
 import { createComposer } from './chat-composer.js';
+import { t as tr, getLang } from '../i18n.js'; // «t» у цьому файлі — відкрита розмова
 import { openReport } from './report.js';
 import { signInPrompt } from './auth-modal.js';
 
@@ -18,6 +19,7 @@ const ACTIONS = {
   complete: ['Завершити співпрацю', 'btn-primary'],
 };
 const TICKS = { sending: () => icon('clock', { size: 12 }), sent: '✓', read: '✓✓', failed: '!' };
+const MONTHS_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const MONTHS = ['січ', 'лют', 'бер', 'кві', 'тра', 'чер', 'лип', 'сер', 'вер', 'жов', 'лис', 'гру'];
 const pad = (n) => String(n).padStart(2, '0');
 const POLL_MS = 20000;
@@ -29,7 +31,7 @@ const initial = (name) => (name || '?').trim()[0]?.toUpperCase() ?? '?';
 function slotLabel(slot) {
   const [a, b] = String(slot ?? '').match(/\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}/g) ?? [];
   if (!a) return '';
-  return `${Number(a.slice(8, 10))} ${MONTHS[Number(a.slice(5, 7)) - 1]}, ${a.slice(11, 16)}${b ? `–${b.slice(11, 16)}` : ''}`;
+  return `${Number(a.slice(8, 10))} ${(getLang() === 'en' ? MONTHS_EN : MONTHS)[Number(a.slice(5, 7)) - 1]}, ${a.slice(11, 16)}${b ? `–${b.slice(11, 16)}` : ''}`;
 }
 
 export function render({ id }, root, _store, session, _history, pilot) {
@@ -44,9 +46,9 @@ export function render({ id }, root, _store, session, _history, pilot) {
 
   // ---------- Список ----------
   const listItems = h('div', { class: 'chats-items', role: 'list' });
-  const search = h('input', { class: 'input chats-search', type: 'search', placeholder: 'Пошук…', 'aria-label': 'Пошук чатів',
+  const search = h('input', { class: 'input chats-search', type: 'search', placeholder: tr('Пошук…'), 'aria-label': tr('Пошук чатів'),
     oninput: (e) => { query = e.target.value; drawList(); } });
-  const listPane = h('aside', { class: 'chats-list' }, h('div', { class: 'chats-list-head' }, h('h1', {}, 'Чати'), search), listItems);
+  const listPane = h('aside', { class: 'chats-list' }, h('div', { class: 'chats-list-head' }, h('h1', {}, tr('Чати')), search), listItems);
   const threadPane = h('section', { class: 'chats-thread' });
   layout.append(listPane, threadPane);
 
@@ -56,8 +58,8 @@ export function render({ id }, root, _store, session, _history, pilot) {
     const now = new Date();
     if (!all.length) {
       listItems.replaceChildren(h('div', { class: 'chats-empty' },
-        h('p', {}, 'Чатів ще немає — вони з\'являються після запиту на бронювання.'),
-        h('a', { class: 'btn btn-primary btn-sm', href: '#/map' }, 'Знайти зарядку')));
+        h('p', {}, tr('Чатів ще немає — вони з\'являються після запиту на бронювання.')),
+        h('a', { class: 'btn btn-primary btn-sm', href: '#/map' }, tr('Знайти зарядку'))));
       return;
     }
     listItems.replaceChildren(...(rows.length ? rows.map((c) => h('a', {
@@ -65,19 +67,19 @@ export function render({ id }, root, _store, session, _history, pilot) {
       h('span', { class: 'chat-avatar', 'aria-hidden': 'true' }, initial(c.counterpart_name)),
       h('span', { class: 'chat-row-main' },
         h('span', { class: 'chat-row-top' },
-          h('b', { class: 'chat-row-name' }, c.counterpart_name || 'Учасник бронювання'),
+          h('b', { class: 'chat-row-name' }, c.counterpart_name || tr('Учасник бронювання')),
           h('span', { class: 'chat-row-time' }, formatLastMessage(c.last_message_at, now))),
         h('span', { class: 'chat-row-bottom' },
-          h('span', { class: 'chat-row-preview' }, h('span', { class: 'chat-row-spot' }, `${c.spot_title || 'Точка зарядки'} · `), chatPreview(c)),
+          h('span', { class: 'chat-row-preview' }, h('span', { class: 'chat-row-spot' }, `${tr(c.spot_title || 'Точка зарядки')} · `), chatPreview(c)),
           c.unread_count > 0 && h('span', { class: 'unread-badge' }, unreadLabel(c.unread_count))))))
-      : [h('p', { class: 'chats-empty muted' }, 'Нічого не знайдено')]));
+      : [h('p', { class: 'chats-empty muted' }, tr('Нічого не знайдено'))]));
   }
 
   // ---------- Розмова ----------
   function drawEmptyThread(text, withBack = false) {
     threadPane.replaceChildren(h('div', { class: 'chats-placeholder' },
       h('p', { class: 'muted' }, text),
-      withBack && h('a', { class: 'btn btn-secondary btn-sm', href: '#/chats' }, 'До чатів')));
+      withBack && h('a', { class: 'btn btn-secondary btn-sm', href: '#/chats' }, tr('До чатів'))));
   }
 
   function openThread(booking) {
@@ -90,7 +92,7 @@ export function render({ id }, root, _store, session, _history, pilot) {
     const status = h('p', { class: 'chat-status', role: 'status' });
     const typing = h('span', { class: 'chat-typing' });
     const feed = h('div', { class: 'chat-feed', 'aria-live': 'polite' });
-    const newBtn = h('button', { type: 'button', class: 'chat-new-btn', hidden: true, onclick: () => scrollDown(true) }, withIcon('arrow-down', 'Нові повідомлення'));
+    const newBtn = h('button', { type: 'button', class: 'chat-new-btn', hidden: true, onclick: () => scrollDown(true) }, withIcon('arrow-down', tr('Нові повідомлення')));
     const actionsBar = h('div', { class: 'chat-actions' });
     const counterpartId = me() === booking.guest_id ? booking.owner_id : booking.guest_id;
     const typingChannel = service?.openTypingChannel?.(booking.id, (uid) => {
@@ -106,25 +108,25 @@ export function render({ id }, root, _store, session, _history, pilot) {
     const headSub = h('span', { class: 'chat-head-sub muted' });
     // Шапка й поле вводу залежать від стану бронювання — перемальовуються при кожній його зміні.
     function drawHead() {
-      headName.textContent = t.booking.counterpart_name || 'Учасник бронювання';
-      headSub.textContent = `${t.booking.spot_title || 'Точка зарядки'} · ${slotLabel(t.booking.slot)} · ${STATUS[t.booking.status] ?? ''}`;
+      headName.textContent = t.booking.counterpart_name || tr('Учасник бронювання');
+      headSub.textContent = `${tr(t.booking.spot_title || 'Точка зарядки')} · ${slotLabel(t.booking.slot)} · ${STATUS[t.booking.status] ? tr(STATUS[t.booking.status]) : ''}`;
       composer.setDisabled(chatClosed(t.booking, new Date()));
     }
 
     threadPane.replaceChildren(
       h('header', { class: 'chat-head' },
-        h('a', { class: 'chat-back', href: '#/chats', 'aria-label': 'До списку чатів' }, icon('arrow-left', { size: 22 })),
+        h('a', { class: 'chat-back', href: '#/chats', 'aria-label': tr('До списку чатів') }, icon('arrow-left', { size: 22 })),
         h('span', { class: 'chat-avatar', 'aria-hidden': 'true' }, initial(booking.counterpart_name)),
         h('div', { class: 'chat-head-main' },
           headName, headSub, typing),
         h('details', { class: 'chat-menu' },
-          h('summary', { 'aria-label': 'Меню чату' }, '⋮'),
+          h('summary', { 'aria-label': tr('Меню чату') }, '⋮'),
           h('div', { class: 'chat-menu-list card' },
-            h('a', { href: `#/spot/${booking.spot_id}` }, 'Відкрити точку'),
+            h('a', { href: `#/spot/${booking.spot_id}` }, tr('Відкрити точку')),
             counterpartId && h('button', { type: 'button', onclick: (e) => {
               e.currentTarget.closest('details').open = false;
-              openReport({ targetType: 'user', targetId: counterpartId, bookingId: booking.id, title: booking.counterpart_name || 'учасник бронювання' }, session);
-            } }, 'Поскаржитися')))),
+              openReport({ targetType: 'user', targetId: counterpartId, bookingId: booking.id, title: booking.counterpart_name || tr('учасник бронювання') }, session);
+            } }, tr('Поскаржитися'))))),
       actionsBar, feed, newBtn, status, composer.el);
 
     function drawActions() {
@@ -132,11 +134,11 @@ export function render({ id }, root, _store, session, _history, pilot) {
       actionsBar.hidden = !list.length;
       actionsBar.replaceChildren(...list.map((a) => h('button', { type: 'button', class: `btn btn-sm ${ACTIONS[a][1]}`, disabled: t.busy,
         async onclick() { t.busy = true; drawActions(); try { await pilot.act(t.booking.id, a); } finally { t.busy = false; if (alive) drawActions(); } } },
-      ACTIONS[a][0])));
+      tr(ACTIONS[a][0]))));
     }
 
     function drawTyping() {
-      typing.textContent = isTypingFresh(t.typingAt, Date.now()) ? 'друкує…' : '';
+      typing.textContent = isTypingFresh(t.typingAt, Date.now()) ? tr('друкує…') : '';
     }
 
     const atBottom = () => feed.scrollHeight - feed.scrollTop - feed.clientHeight < 60;
@@ -153,17 +155,17 @@ export function render({ id }, root, _store, session, _history, pilot) {
         h('div', { class: 'chat-bubble' },
           h('span', { class: 'chat-text' }, m.body),
           h('span', { class: 'chat-meta' }, timeOf(m.created_at), ticks && h('span', { class: `chat-ticks ticks-${ticks}` }, typeof TICKS[ticks] === 'function' ? TICKS[ticks]() : TICKS[ticks]))),
-        m.failed && h('button', { type: 'button', class: 'chat-retry', onclick: () => send(m) }, 'Не надіслано · Повторити'));
+        m.failed && h('button', { type: 'button', class: 'chat-retry', onclick: () => send(m) }, tr('Не надіслано · Повторити')));
     }
 
     function reviewCard() {
       if (t.booking.status !== 'completed') return null;
       const items = t.reviews.map((r) => h('div', { class: 'chat-system chat-review' },
-        `${r.author_id === me() ? 'Ваш відгук' : 'Відгук співрозмовника'}: ${'★'.repeat(r.rating)} · ${r.body}`));
+        `${r.author_id === me() ? tr('Ваш відгук') : tr('Відгук співрозмовника')}: ${'★'.repeat(r.rating)} · ${r.body}`));
       if (t.reviews.some((r) => r.author_id === me())) return items;
-      const rating = h('select', { class: 'input', 'aria-label': 'Оцінка' }, [5, 4, 3, 2, 1].map((n) => h('option', { value: n }, `${'★'.repeat(n)} ${n}/5`)));
-      const body = h('textarea', { class: 'input', rows: 2, maxlength: 2000, required: true, 'aria-label': 'Текст відгуку', placeholder: 'Як усе пройшло?' });
-      const btn = h('button', { type: 'submit', class: 'btn btn-primary btn-sm' }, 'Залишити відгук');
+      const rating = h('select', { class: 'input', 'aria-label': tr('Оцінка') }, [5, 4, 3, 2, 1].map((n) => h('option', { value: n }, `${'★'.repeat(n)} ${n}/5`)));
+      const body = h('textarea', { class: 'input', rows: 2, maxlength: 2000, required: true, 'aria-label': tr('Текст відгуку'), placeholder: tr('Як усе пройшло?') });
+      const btn = h('button', { type: 'submit', class: 'btn btn-primary btn-sm' }, tr('Залишити відгук'));
       return [...items, h('form', { class: 'chat-review-card card', async onsubmit(e) {
         e.preventDefault();
         if (!body.value.trim() || btn.disabled) return;
@@ -173,10 +175,10 @@ export function render({ id }, root, _store, session, _history, pilot) {
           e.target.remove(); // інакше drawFeed збереже стару форму замість показати відгук
           await load();
           void pilot.refresh();
-        } catch { status.textContent = 'Не вдалося зберегти відгук. Можливо, він уже надісланий.'; }
+        } catch { status.textContent = tr('Не вдалося зберегти відгук. Можливо, він уже надісланий.'); }
         finally { btn.disabled = false; }
       } },
-      h('b', {}, me() === t.booking.guest_id ? 'Оцініть зарядку — відгук побачать усі на сторінці точки' : 'Оцініть гостя — відгук бачать учасники бронювання'),
+      h('b', {}, me() === t.booking.guest_id ? tr('Оцініть зарядку — відгук побачать усі на сторінці точки') : tr('Оцініть гостя — відгук бачать учасники бронювання')),
       rating, body, btn)];
     }
 
@@ -187,7 +189,7 @@ export function render({ id }, root, _store, session, _history, pilot) {
       // Підтримуємо незавершений відгук під час оновлень: картку перемальовуємо лише коли форми немає.
       const keepForm = feed.querySelector('.chat-review-card');
       feed.replaceChildren(
-        ...(t.loaded && !items.some((i) => !i.system) ? [h('p', { class: 'chat-system' }, 'Уточніть місце зустрічі, підключення та умови зарядки.')] : []),
+        ...(t.loaded && !items.some((i) => !i.system) ? [h('p', { class: 'chat-system' }, tr('Уточніть місце зустрічі, підключення та умови зарядки.'))] : []),
         ...groups.flatMap((g) => [h('div', { class: 'chat-day' }, h('span', {}, g.label)), ...g.items.map(bubble)]),
         ...(keepForm ? [keepForm] : [reviewCard()].flat().filter(Boolean)));
       const count = items.length;
@@ -222,7 +224,7 @@ export function render({ id }, root, _store, session, _history, pilot) {
           service.markBookingRead(booking.id).then(() => pilot.refresh()).catch(() => {});
         }
       } catch {
-        if (alive && thread === t) status.textContent = 'Не вдалося завантажити чат. Повторна спроба за кілька секунд.';
+        if (alive && thread === t) status.textContent = tr('Не вдалося завантажити чат. Повторна спроба за кілька секунд.');
       } finally {
         t.loading = false;
         if (t.reloadAfter && alive && thread === t) { t.reloadAfter = false; void load(); }
@@ -245,7 +247,7 @@ export function render({ id }, root, _store, session, _history, pilot) {
         if (error?.code === '23505') { msg.pending = false; await load(); return; } // уже збережено раніше
         msg.pending = false;
         msg.failed = true;
-        if (error?.code === 'WW429') status.textContent = 'Забагато повідомлень. Зачекайте хвилину.';
+        if (error?.code === 'WW429') status.textContent = tr('Забагато повідомлень. Зачекайте хвилину.');
         if (alive && thread === t) drawFeed();
       }
     }
@@ -282,11 +284,11 @@ export function render({ id }, root, _store, session, _history, pilot) {
   function update() {
     if (!alive) return;
     const state = session.getState();
-    if (state.status === 'loading') { listItems.replaceChildren(h('p', { class: 'muted chats-empty' }, 'Завантаження…')); return; }
+    if (state.status === 'loading') { listItems.replaceChildren(h('p', { class: 'muted chats-empty' }, tr('Завантаження…'))); return; }
     if (state.status !== 'signedIn') {
       closeThread();
       document.body.classList.remove('chat-open', 'on-chats'); // екран входу має прокручуватися
-      root.replaceChildren(signInPrompt({ title: 'Чати', text: 'Увійдіть, щоб бачити чати', reason: 'Увійдіть, щоб бачити чати' }, session));
+      root.replaceChildren(signInPrompt({ title: tr('Чати'), text: tr('Увійдіть, щоб бачити чати'), reason: tr('Увійдіть, щоб бачити чати') }, session));
       return;
     }
     // Після входу з екрана «Увійдіть…» повертаємо розмітку чатів.
@@ -294,11 +296,11 @@ export function render({ id }, root, _store, session, _history, pilot) {
     document.body.classList.add('on-chats');
     if (id) document.body.classList.add('chat-open');
     drawList();
-    if (!id) { drawEmptyThread('Оберіть розмову'); return; }
+    if (!id) { drawEmptyThread(tr('Оберіть розмову')); return; }
     const booking = pilot.chats().find((c) => c.id === id);
     if (!booking) {
-      if (pilot.chatsReady()) { closeThread(); drawEmptyThread('Чат не знайдено', true); }
-      else drawEmptyThread('Завантаження…');
+      if (pilot.chatsReady()) { closeThread(); drawEmptyThread(tr('Чат не знайдено'), true); }
+      else drawEmptyThread(tr('Завантаження…'));
       return;
     }
     if (thread?.booking.id === booking.id) thread.refreshBooking(booking);

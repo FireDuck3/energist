@@ -1,6 +1,7 @@
 // Поле вводу повідомлення: Enter — надіслати, Shift+Enter — новий рядок, авторозмір до 5 рядків.
 import { h } from '../ui.js';
 import { icon } from '../icons.js';
+import { t } from '../i18n.js';
 
 const MAX_ROWS = 5;
 const TYPING_EVERY_MS = 3000;
@@ -8,8 +9,8 @@ const TYPING_EVERY_MS = 3000;
 // onSend отримує вже обрізаний текст; поле очищується одразу (повідомлення показується оптимістично).
 export function createComposer({ onSend, onTyping, now = () => Date.now() }) {
   let lastTyping = -Infinity;
-  const textarea = h('textarea', { class: 'composer-input', rows: 1, maxlength: 2000, placeholder: 'Повідомлення…', 'aria-label': 'Повідомлення' });
-  const button = h('button', { type: 'submit', class: 'composer-send', 'aria-label': 'Надіслати' }, icon('send', { size: 18 }));
+  const textarea = h('textarea', { class: 'composer-input', rows: 1, maxlength: 2000, placeholder: t('Повідомлення…'), 'aria-label': t('Повідомлення') });
+  const button = h('button', { type: 'submit', class: 'composer-send', 'aria-label': t('Надіслати') }, icon('send', { size: 18 }));
 
   const resize = () => {
     textarea.style.height = 'auto';
@@ -39,6 +40,6 @@ export function createComposer({ onSend, onTyping, now = () => Date.now() }) {
     el,
     focus: () => textarea.focus({ preventScroll: true }),
     // Закритий чат: поле неактивне й пояснює чому.
-    setDisabled(on) { textarea.disabled = on; button.disabled = on; textarea.placeholder = on ? 'Чат закрито' : 'Повідомлення…'; },
+    setDisabled(on) { textarea.disabled = on; button.disabled = on; textarea.placeholder = on ? t('Чат закрито') : t('Повідомлення…'); },
   };
 }
