@@ -1,4 +1,5 @@
 import { test, eq } from './runner.js';
+import { setLang } from '../js/i18n.js';
 import {
   dayLabel, groupByDay, messageTicks, chatPreview, filterChats, mergeMessages, bookingActions, systemEvents, isTypingFresh, chatClosed, CHAT_OPEN_DAYS_AFTER,
 } from '../js/chat-view-model.js';
@@ -77,4 +78,15 @@ test('chatClosed: відхилене чи скасоване — закрите;
   eq(chatClosed(b('completed', '2026-11-04 14:01:00'), NOW), false, 'ще в межах 14 днів');
   eq(chatClosed(b('completed', '2026-11-04 13:59:00'), NOW), true, 'понад 14 днів');
   eq(chatClosed(b('completed', 'garbage'), NOW), false, 'без кінця слоту не закриваємо');
+});
+
+test('написи чату англійською: дні, прев\'ю, системні події', () => {
+  setLang('en');
+  try {
+    eq([dayLabel('2026-11-18', NOW), dayLabel('2026-11-17', NOW), dayLabel('2026-11-12', NOW), dayLabel('2025-03-01', NOW)],
+      ['Today', 'Yesterday', '12 November', '1 March 2025']);
+    eq([chatPreview({}), chatPreview({ last_message_body: 'At 9', last_message_mine: true })], ['No messages', 'You: At 9']);
+    const ev = systemEvents({ id: 'b', created_at: '2026-11-18T10:00:00Z', status: 'completed', status_changed_at: '2026-11-18T11:00:00Z' });
+    eq(ev.map((e) => e.text), ['Booking request sent', 'Booking completed — leave a review']);
+  } finally { setLang('uk'); }
 });

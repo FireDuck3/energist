@@ -1,5 +1,6 @@
 import { test, eq } from './runner.js';
 import { createComposer } from '../js/views/chat-composer.js';
+import { setLang } from '../js/i18n.js';
 
 const key = (el, k, shift = false) => {
   const e = new KeyboardEvent('keydown', { key: k, shiftKey: shift, bubbles: true, cancelable: true });
@@ -31,4 +32,15 @@ test('composer: сигнал «друкує» не частіше разу на 
   for (const ms of [0, 300, 900]) { t = ms; ta.value += 'a'; ta.dispatchEvent(new Event('input')); }
   t = 3100; ta.value += 'a'; ta.dispatchEvent(new Event('input'));
   eq(typed, 2);
+});
+
+test('composer англійською: підказка, кнопка, закритий чат', () => {
+  setLang('en');
+  try {
+    const c = createComposer({ onSend: async () => {}, onTyping: () => {} });
+    const ta = c.el.querySelector('textarea');
+    const before = [ta.placeholder, ta.getAttribute('aria-label'), c.el.querySelector('button').getAttribute('aria-label')];
+    c.setDisabled(true);
+    eq([...before, ta.placeholder], ['Message…', 'Message', 'Send', 'Chat closed']);
+  } finally { setLang('uk'); }
 });
