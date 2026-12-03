@@ -1,6 +1,7 @@
 // Історія поточного користувача: пошуки, переглянуті точки, зарядки.
 // Увійшов — читаємо й пишемо в акаунт (session.service); демо — лише в пам'яті; інакше — нічого.
 // Запис оптимістичний: спершу локально, потім у сервіс; збій сервісу нічого не ламає.
+import { track } from './analytics.js';
 import { normalizeQuery } from './filters.js';
 
 const MAX_VALUE = 80;
@@ -79,6 +80,7 @@ export function createUserHistory(session, { now = () => new Date().toISOString(
     if (state.status === 'loading') pending.searches.unshift(row);
     set({ searches: [row, ...state.searches] });
     remote((svc) => svc.addSearch(uid, { kind, value }));
+    if (kind === 'query') track('search'); // без тексту запиту: він може містити адресу
   }
 
   session.subscribe(sync);

@@ -259,7 +259,7 @@ body.blackout .btn-primary { color: #141833; }
 @media (hover: hover) { .hero-chips li:hover { transform: translateY(-2px); box-shadow: var(--shadow); } }
 .hero-chips b { color: var(--text); }
 .hero-art img {
-  border-radius: 32px; box-shadow: var(--shadow-lg); max-height: 560px; width: 100%; object-fit: cover;
+  border-radius: 32px; box-shadow: var(--shadow-lg); max-height: 560px; width: 100%; height: auto; object-fit: cover;
   animation: float 7s ease-in-out 1.2s infinite;
 }
 
@@ -1682,3 +1682,16 @@ button, input, select, textarea { font-family: inherit; }
 .lang-option:focus-visible { outline: 2px solid var(--indigo); outline-offset: 2px; }
 /* Телефон: шапка й так ледь влазить — лишаємо одну кнопку з іншою мовою (UA ↔ EN). */
 @media (max-width: 768px) { .lang-option { padding: 6px 8px; font-size: .75rem; } .lang-option.active { display: none; } }
+
+/* ---- Пошукова оптимізація: статичний вміст головної й згода на аналітику ---- */
+.app-route .prerender { display: none; } /* js/redirect.js: відкрито сторінку застосунку (#/map тощо) */
+.prerender .section h2 { margin-top: 0; }
+.seo-inline { list-style: none; padding: 0; margin: 8px 0 16px; display: flex; flex-wrap: wrap; gap: 8px 16px; }
+.footer-pages { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.consent-banner {
+  position: fixed; z-index: 3000; left: 16px; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom));
+  max-width: 560px; margin: 0 auto; padding: 14px 16px; border-radius: var(--radius-sm);
+  background: var(--paper, var(--surface)); color: var(--text); box-shadow: var(--shadow-lg);
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+}
+.consent-banner p { margin: 0; flex-basis: 100%; font-size: .92rem; }

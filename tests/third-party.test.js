@@ -39,7 +39,9 @@ test('index.html: жодного стороннього JS чи CSS, крім ш
   const doc = new DOMParser().parseFromString(html, 'text/html');
   const external = (url) => /^(https?:)?\/\//.test(url ?? '');
   eq([...doc.querySelectorAll('script[src]')].map((s) => s.getAttribute('src')).filter(external), []);
-  eq([...doc.querySelectorAll('script:not([src])')].length, 0, 'вбудованих скриптів немає — CSP без unsafe-inline');
+  // JSON-LD (scripts/seo/build.mjs) — дані для пошуковиків, браузер їх не виконує, тож CSP їх не стосується.
+  eq([...doc.querySelectorAll('script:not([src]):not([type="application/ld+json"])')].length, 0, 'вбудованих скриптів немає — CSP без unsafe-inline');
+  eq(doc.querySelectorAll('script[type="application/ld+json"]').length, 1, 'структуровані дані на головній');
   eq([...doc.querySelectorAll('link[rel="stylesheet"]')].map((l) => l.getAttribute('href')).filter(external)
     .filter((u) => !u.startsWith('https://fonts.googleapis.com/')), []);
   const csp = doc.querySelector('meta[http-equiv="Content-Security-Policy"]')?.getAttribute('content') ?? '';

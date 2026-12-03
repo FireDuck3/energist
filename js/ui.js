@@ -128,7 +128,7 @@ export function monthLabel(date) {
 // plural(5, ['точка', 'точки', 'точок']) → 'точок'
 export { ukPlural as plural } from './i18n.js';
 
-const COVERS = { solar: 'assets/house-ses.jpg', battery: 'assets/apartment.jpg', grid: 'assets/ev-charging.jpg' };
+const COVERS = { solar: 'assets/house-ses.webp', battery: 'assets/apartment.webp', grid: 'assets/ev-charging.webp' };
 export function spotCover(spot) {
   return spot.photos?.[0] ?? COVERS[spot.source];
 }

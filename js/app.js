@@ -1,3 +1,4 @@
+import { initAnalytics } from './analytics.js';
 import { createPilot } from './pilot.js';
 import * as chats from './views/chats.js';
 import { unreadLabel } from './chats.js';
@@ -74,12 +75,18 @@ function langSwitch() {
         'aria-pressed': String(lang === code), 'aria-label': name, title: name, onclick: () => setLang(code) }, short)));
 }
 
+const SEO_PAGES = [['/charging-stations/', 'Зарядні станції'], ['/how-it-works/', 'Як це працює'], ['/for-hosts/', 'Власникам станцій'],
+  ['/faq/', 'Питання'], ['/blog/', 'Блог'], ['/about/', 'Про нас'], ['/contacts/', 'Контакти']];
+
 // Футер малюється тут, а не в index.html, щоб перекладатися разом з рештою.
 function renderFooter() {
   document.getElementById('site-footer').replaceChildren(
     h('div', { class: 'container footer-inner' },
       h('span', {}, t('WattWay · Вінниця, 2026')),
       h('a', { class: 'footer-link', href: '#/privacy' }, t('Політика конфіденційності')),
+      // Статичні сторінки для пошуковиків (scripts/seo/build.mjs) — звичайні посилання, їх бачить Google.
+      h('nav', { class: 'footer-pages', 'aria-label': t('Розділи сайту') }, SEO_PAGES.map(([href, label]) =>
+        h('a', { class: 'footer-link', href }, t(label)))),
       h('section', { class: 'footer-support', 'aria-labelledby': 'footer-support-title' },
         h('h2', { id: 'footer-support-title' }, t('Підтримка')),
         h('a', { class: 'footer-link', href: 'mailto:wattway.support@gmail.com' }, 'wattway.support@gmail.com'),
@@ -87,9 +94,11 @@ function renderFooter() {
 }
 
 // Мова документа й заголовок вкладки — для читачів екрана, перекладача браузера й пошуку.
+// Український заголовок — той, що згенерував scripts/seo/build.mjs (його бачить Google): не перетираємо.
+const SEO_TITLE = document.title;
 function applyLang() {
   document.documentElement.lang = getLang() === 'en' ? 'en' : 'uk';
-  document.title = t('WattWay — енергетичний Airbnb');
+  document.title = getLang() === 'en' ? t('WattWay — енергетичний Airbnb') : SEO_TITLE;
 }
 
 // Перемикання режиму: інший набір розділів і своя головна.
@@ -165,6 +174,7 @@ function renderTabbar() {
 applyTheme();
 applyLang();
 renderFooter();
+initAnalytics(); // лише з GA4_MEASUREMENT_ID і згодою людини
 installRipple();
 // Відкриття сайту на головній: хто ввійшов в акаунт — одразу на головну свого режиму, гість лишається
 // на головній. Чекаємо, поки сесія дізнається, чи людина ввійшла (до того статус — 'loading').
