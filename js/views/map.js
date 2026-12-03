@@ -1,7 +1,7 @@
 // Карта і список точок — шлях Саші, частина 1.
 import { h, stars, spotCover, plural, decimal } from '../ui.js';
 import { icon, iconSvg, withIcon } from '../icons.js';
-import { t, tPlural, locale } from '../i18n.js';
+import { t, tPlural, locale, getLang } from '../i18n.js';
 import { filterSpots, spotRating, isLiveInBlackout, isOpenAt, normalizeQuery } from '../filters.js';
 import { RADII, POWER_BANDS, CONNECTOR_FILTERS, distanceKm, matchSpotExtra, matchStation, sortByDistance, nearest, nearestN, resultsLabel } from '../map-filters.js';
 import { locate, geoMessage } from '../geolocate.js';
@@ -151,7 +151,26 @@ const ZONE_MIN_ZOOM = 14;
 const chip = (label, active, onclick) =>
   h('button', { type: 'button', class: `chip${active ? ' active' : ''}`, 'aria-pressed': String(active), onclick }, label);
 
+
+// Перемикання мови перемальовує карту заново. Щоб людина не втратила місцеположення, радіус і
+// масштаб, сторінка при закритті залишає їх тут, а нова сторінка забирає — лише якщо змінилась мова.
+// Після звичайного переходу місцеположення, як і раніше, не переживає сторінку.
+export function createViewCarry(currentLang) {
+  let saved = null;
+  return {
+    save(view, lang) { saved = { view, lang }; },
+    take() {
+      const s = saved;
+      saved = null;
+      return s && s.lang !== currentLang() ? s.view : null;
+    },
+  };
+}
+const viewCarry = createViewCarry(getLang);
+
 export function render(_params, root, store, session, userHistory, pilot) {
+  const carried = viewCarry.take(); // не null лише одразу після зміни мови
+  const renderLang = getLang();
   const search = searchBox(store, userHistory, session);
   const list = h('div', { class: 'spot-list' });
   const count = h('p', { class: 'result-count' });
@@ -167,7 +186,7 @@ export function render(_params, root, store, session, userHistory, pilot) {
     h('b', {}, t('Карта недоступна — перевірте інтернет')),
     h('span', { class: 'muted' }, t('Список точок і бронювання працюють і без неї.')));
 
-  let origin = null;          // місцеположення лише в пам'яті сторінки
+  let origin = carried?.origin ?? null; // місцеположення лише в пам'яті сторінки (і через зміну мови)
   let originMarker = null;
   let current = { spots: [], stations: [] };
   let lastDemo = null; // чи був демо-режим (сервер недоступний) при попередньому малюванні
@@ -286,13 +305,20 @@ export function render(_params, root, store, session, userHistory, pilot) {
     let fitted = false;
     resizeObserver = new ResizeObserver(() => {
       map.invalidateSize();
-      if (!fitted) { fitted = true; fitAll(); }
+      if (!fitted) { fitted = true; if (carried?.center) map.setView(carried.center, carried.zoom, { animate: false }); else fitAll(); }
     });
     resizeObserver.observe(mapEl);
   } else {
     fallback.hidden = false;
     mapEl.hidden = true;
   }
+  const drawOrigin = () => {
+    originMarker?.remove();
+    if (!map || !origin) return;
+    originMarker = L.circleMarker([origin.lat, origin.lng], { radius: 8, color: '#fff', weight: 3, fillColor: '#2563eb', fillOpacity: 1 })
+      .bindTooltip(t('Ви тут')).addTo(map);
+  };
+  drawOrigin(); // місцеположення, що пережило зміну мови
 
   const highlight = (id, on) => {
     list.querySelector(`[data-id="${id}"]`)?.classList.toggle('highlight', on);
@@ -414,12 +440,8 @@ export function render(_params, root, store, session, userHistory, pilot) {
     if (destroyed) return false;
     {
       origin = found;
-      originMarker?.remove();
-      if (map) {
-        originMarker = L.circleMarker([origin.lat, origin.lng], { radius: 8, color: '#fff', weight: 3, fillColor: '#2563eb', fillOpacity: 1 })
-          .bindTooltip(t('Ви тут')).addTo(map);
-        map.setView([origin.lat, origin.lng], 13, { animate: false });
-      }
+      drawOrigin();
+      map?.setView([origin.lat, origin.lng], 13, { animate: false });
       setNote('');
     }
     update();
@@ -521,7 +543,7 @@ export function render(_params, root, store, session, userHistory, pilot) {
     });
   }
 
-  if (store.getState().filters.radiusKm) store.setFilters({ radiusKm: null }); // без місцеположення радіус не діє
+  if (!origin && store.getState().filters.radiusKm) store.setFilters({ radiusKm: null }); // без місцеположення радіус не діє
   update();
   loadPublicStations().then((rows) => {
     if (destroyed || !rows.length) return;
@@ -536,6 +558,7 @@ export function render(_params, root, store, session, userHistory, pilot) {
   let moveTimer = null;
   map?.on('moveend', () => { clearTimeout(moveTimer); moveTimer = setTimeout(() => { if (!destroyed && !origin) renderList(); }, 250); });
   return () => {
+    viewCarry.save({ origin, center: map ? map.getCenter() : null, zoom: map ? map.getZoom() : null }, renderLang);
     clearTimeout(moveTimer);
     destroyed = true;
     unsubscribe();
