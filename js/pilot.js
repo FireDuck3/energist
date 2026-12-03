@@ -1,3 +1,4 @@
+import { track } from './analytics.js';
 import { h } from './ui.js';
 import { t } from './i18n.js';
 import { detailsToColumns, DETAIL_COLUMNS, FORM_COLUMNS, anyFilled } from './host-profile.js';
@@ -112,6 +113,7 @@ export function createPilot(session, store, { notifications = bellList } = {}) {
     publish: async (input) => {
       if (!uid()) throw new Error('Sign-in required');
       const id = await session.service.publishPilotSpot(input, uid());
+      track('add_charging_point');
       await refresh();
       return id;
     },
@@ -132,6 +134,7 @@ export function createPilot(session, store, { notifications = bellList } = {}) {
     request: async (point, selection) => {
       if (!uid()) throw new Error('Sign-in required');
       await session.service.requestPilotBooking(point, selection);
+      track('booking_request');
       await refresh();
     },
     async archive(id) {

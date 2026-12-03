@@ -1,0 +1,10 @@
+# Особисті кабінети, чати й бронювання — у застосунку за адресами з # (їх не індексують) і захищені входом.
+User-agent: *
+Allow: /
+Disallow: /tests/
+Disallow: /supabase/
+Disallow: /scripts/
+Disallow: /docs/
+Disallow: /README.md
+
+Sitemap: https://wattway.onrender.com/sitemap.xml

@@ -88,6 +88,24 @@ Static Site `wattway` на Render з публічного репозиторію
 
 Карта — тайли OpenStreetMap, тож на пітчі потрібен інтернет. Без нього список точок і всі сценарії працюють, замість карти буде підказка.
 
+## SEO: статичні сторінки, sitemap, аналітика
+
+Застосунок живе на hash-адресах (`#/map`, `#/spot/…`), які пошуковики не індексують окремо. Тому поруч лежать звичайні HTML-сторінки, які генерує `scripts/seo/build.mjs`:
+- `/charging-stations/` — міста й станції з публічного знімка (OCM/OSM); сторінка станції є лише в тієї, що має назву й адресу, сторінка міста — лише якщо в ньому від 20 станцій (`MIN_CITY_STATIONS`). Приватних точок господарів там немає.
+- `/how-it-works/`, `/for-hosts/`, `/faq/`, `/about/`, `/contacts/`, `/blog/` — тексти в `scripts/seo/content.mjs`.
+- `404.html`, `sitemap.xml`, `robots.txt`, `js/analytics-config.js` і блоки між `<!-- seo:head -->` / `<!-- seo:main -->` в `index.html` (title, description, OG, JSON-LD і текст головної без JavaScript).
+
+Згенеровані файли закомічені, тож сайт працює без кроку збірки. Оновити після зміни текстів чи даних:
+```
+node scripts/seo/build.mjs
+node scripts/seo/check.mjs
+```
+`check.mjs` перевіряє кожну адресу з sitemap: файл існує, один `h1`, canonical, унікальні title/description, валідний JSON-LD, `alt`, відсутність телефонів та `owner_id`.
+
+Змінні середовища збірки (усі необов'язкові): `SITE_URL` (типово https://wattway.onrender.com; для власного домену), `GOOGLE_SITE_VERIFICATION` (код із Search Console), `GA4_MEASUREMENT_ID` (`G-…`; без нього аналітика вимкнена), `STATIONS_SNAPSHOT_URL`. Щоб сторінки й sitemap оновлювались на кожному деплої, у Render → Settings → Build Command вкажіть `node scripts/seo/build.mjs` і задайте змінні в Environment.
+
+GA4 вантажиться лише після згоди користувача в банері (`js/analytics.js`, ключ `wattway-analytics-consent`). Події: `search`, `sign_up`, `booking_request`, `add_charging_point`. Звіт і план робіт — [SEO_REPORT.md](SEO_REPORT.md).
+
 ## Структура
 
 ```

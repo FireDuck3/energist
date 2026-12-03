@@ -1,5 +1,6 @@
 // Окремі сторінки входу (#/login) і реєстрації (#/signup).
 // Вікно входу (auth-modal.js) лишається для дій, що потребують акаунта посеред сценарію (бронювання).
+import { track } from '../analytics.js';
 import { h } from '../ui.js';
 import { logoMark, icon, withIcon } from '../icons.js';
 import { t } from '../i18n.js';
@@ -152,6 +153,7 @@ function renderAuthPage(mode, root, session) {
         await svc.signInWithPassword(st.email, st.password);
       } else if (session.getState().status !== 'needsProfile') { // після збою збереження профілю акаунт уже є
         await svc.signUpWithPassword(st.email, st.password, { firstName: st.firstName, lastName: st.lastName });
+        track('sign_up', { method: 'email' });
       }
       if (!(await session.waitForSignIn(10000))) {
         // Сесія відхилила вхід (напр., акаунт заблоковано) або сервер не відповів.

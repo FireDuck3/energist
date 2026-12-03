@@ -531,7 +531,7 @@ export function render(_params, root, store, session, userHistory, pilot) {
         return card;
       }), ...stationCards]
       : [h('div', { class: 'empty card' },
-        h('img', { src: 'assets/phone-map.jpg', alt: '', class: 'empty-img' }),
+        h('img', { src: 'assets/phone-map.webp', alt: '', class: 'empty-img' }),
         h('h3', {}, t('Нічого не знайдено')),
         h('p', { class: 'muted' }, t('Спробуйте змінити фільтри — поруч точно є розетка.')),
         h('button', { type: 'button', class: 'btn btn-primary', onclick: () => store.resetFilters() }, t('Скинути фільтри')))]));

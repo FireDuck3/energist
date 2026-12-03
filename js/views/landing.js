@@ -36,7 +36,7 @@ export const PERKS = [
 ];
 
 // Ілюстрація праворуч від заголовка (у макеті — «pic», 521×647).
-const HERO_ART = 'assets/house-ses.jpg';
+const HERO_ART = 'assets/house-ses.webp';
 
 function choiceButton(mode, current, pick) {
   const c = CHOICES[mode];
@@ -62,7 +62,7 @@ export function render(_params, root, store, session) { // session — для ch
           h('div', { class: 'hero-cta' }, choiceButton('guest', current, pick), choiceButton('host', current, pick),
             choiceLead('guest'), choiceLead('host')),
           h('ul', { class: 'hero-chips', 'aria-label': t('Переваги WattWay') }, PERKS.map((p) => h('li', {}, t(p))))),
-        h('div', { class: 'hero-art' }, h('img', { src: HERO_ART, alt: t('Будинок із сонячною станцією, що ділиться енергією') })))),
+        h('div', { class: 'hero-art' }, h('img', { src: HERO_ART, width: 1400, height: 781, fetchpriority: 'high', alt: t('Будинок із сонячною станцією, що ділиться енергією') })))),
 
     // «Як це працює?» за фреймом Figma «How it work»: дві картки з вкладкою режиму, нумеровані кроки
     // й блідий знак «W» у кутку.

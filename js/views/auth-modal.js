@@ -1,5 +1,6 @@
 // Вікно входу: вхід і реєстрація паролем, вхід кодом з пошти, скидання пароля кодом,
 // перший крок профілю і демо-режим без інтернету. Одне вікно за раз.
+import { track } from '../analytics.js';
 import { h, openModal } from '../ui.js';
 import { logoMark, icon, withIcon } from '../icons.js';
 import { checkedCredentials } from '../credentials.js';
@@ -187,6 +188,7 @@ export function openAuthModal(session, { reason = '', mode, error = null } = {})
         const v = checkedCredentials(st, { signup: true });
         checkConsent();
         await svc().signUpWithPassword(v.email, v.password, { firstName: v.firstName, lastName: v.lastName });
+        track('sign_up', { method: 'email' });
         st.name = `${v.firstName} ${v.lastName}`.slice(0, 60);
         await settled();
       },
