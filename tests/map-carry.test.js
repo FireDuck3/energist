@@ -25,3 +25,12 @@ test('збережений вигляд віддається лише раз', (
   carry.take();
   eq(carry.take(), null);
 });
+
+test('межі карти охоплюють усю Україну, звідки імпортуються станції', async () => {
+  const { MAP_LIMITS } = await import('../js/views/map.js');
+  const { UKRAINE_BBOX: b } = await import('../scripts/sync-stations/sync.js');
+  const [[south, west], [north, east]] = MAP_LIMITS.maxBounds;
+  eq(south < b.south && west < b.west && north > b.north && east > b.east, true);
+  eq(MAP_LIMITS.minZoom >= 5, true);
+  eq(MAP_LIMITS.maxBoundsViscosity, 1);
+});

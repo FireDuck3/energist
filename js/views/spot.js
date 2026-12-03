@@ -8,7 +8,7 @@ import { spotRating, isLiveInBlackout, isOpenAt } from '../filters.js';
 import { formatUAH, sessionCost } from '../pricing.js';
 import { DEVICES, SOURCES, CONNECTORS, COMMERCIAL_PRICE, AREA_RADIUS_M } from '../data.js';
 import { routeUrl, visibleSpots } from '../stations.js';
-import { TILES, spotPin } from './map.js';
+import { TILES, MAP_LIMITS, spotPin } from './map.js';
 import { openBooking } from './booking.js';
 import { hiddenNotice } from './hidden-notice.js';
 import { hostContacts } from './host-contacts.js';
@@ -55,7 +55,7 @@ function createLocationMap() {
       }
       const zone = spot.pilot && !spot.exactLocation;
       if (!map) {
-        map = L.map(el, { scrollWheelZoom: false });
+        map = L.map(el, { ...MAP_LIMITS, scrollWheelZoom: false });
         L.tileLayer(TILES.url, { attribution: TILES.attribution, maxZoom: 19 }).addTo(map);
         layer = L.layerGroup().addTo(map);
       }

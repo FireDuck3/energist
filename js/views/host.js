@@ -8,7 +8,7 @@ import { formatUAH, formatKwh } from '../pricing.js';
 import { DEMO_HOST_ID, DEVICES, SOURCES, CONNECTORS, VINNYTSIA_CENTER, SPOTS, VOLTAGES, TERRITORIES,
   SES_TYPES, PARKING_TYPES, EVSE_CONNECTORS, SOCKET_CONNECTORS } from '../data.js';
 import { spotRating } from '../filters.js';
-import { TILES, spotPin } from './map.js';
+import { TILES, MAP_LIMITS, spotPin } from './map.js';
 import { hostRating, ratingLabel } from '../trust.js';
 import { signInPrompt } from './auth-modal.js';
 import { kyivNow, addDays, isoWeekday } from '../calendar.js';
@@ -310,7 +310,7 @@ export function openAddSpot(store, hostName, publish, existing = null, { pilot =
   }
 
   if (window.L) {
-    map = L.map(mapEl).setView(existing ? [existing.lat, existing.lng] : VINNYTSIA_CENTER, existing ? 15 : 12);
+    map = L.map(mapEl, MAP_LIMITS).setView(existing ? [existing.lat, existing.lng] : VINNYTSIA_CENTER, existing ? 15 : 12);
     L.tileLayer(TILES.url, { attribution: TILES.attribution, maxZoom: 19 }).addTo(map);
     const pinIcon = () => L.divIcon({ className: 'pin-wrap', html: `<div class="pin pin-solar"><span class="pin-icon">${iconSvg('map-pin', { size: 14 })}</span>${t('Тут')}</div>`, iconSize: null });
     let marker = existing ? L.marker([existing.lat, existing.lng], { icon: pinIcon() }).addTo(map) : null;
@@ -576,7 +576,7 @@ function createSpotsMap() {
         return;
       }
       if (!map) {
-        map = L.map(el, { scrollWheelZoom: false }).setView(VINNYTSIA_CENTER, 12);
+        map = L.map(el, { ...MAP_LIMITS, scrollWheelZoom: false }).setView(VINNYTSIA_CENTER, 12);
         L.tileLayer(TILES.url, { attribution: TILES.attribution, maxZoom: 19 }).addTo(map);
         layer = L.layerGroup().addTo(map);
       }
