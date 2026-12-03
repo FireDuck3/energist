@@ -1,5 +1,6 @@
 // Дрібні DOM-хелпери, спільні для всіх екранів.
 import { icon } from './icons.js';
+import { t, getLang } from './i18n.js';
 
 // h('button', { class: 'btn', onclick: fn }, 'Текст', childNode, [масив], null)
 export function h(tag, attrs = {}, ...children) {
@@ -26,14 +27,19 @@ function append(el, children) {
   }
 }
 
-// Скільки модалок відкрито: прокрутку сторінки повертаємо, лише коли закрилась остання.
-let openModals = 0;
+// Відкриті модалки: прокрутку сторінки повертаємо, лише коли закрилась остання.
+const openModals = new Set();
+
+// Закрити всі вікна — напр., після зміни мови сторінка малюється заново, а вікна належали старій.
+export function closeAllModals() {
+  [...openModals].forEach((close) => close());
+}
 
 // Модалка з фоном, кнопкою закриття, Esc і кліком повз вікно. body — куди класти вміст.
 export function openModal(content, { onClose, className = '' } = {}) {
   const body = h('div', { class: 'modal-body' }, content);
   const dialog = h('div', { class: `modal ${className}`, role: 'dialog', 'aria-modal': 'true' },
-    h('button', { class: 'modal-close', type: 'button', 'aria-label': 'Закрити', onclick: () => close() }, icon('x', { size: 20 })),
+    h('button', { class: 'modal-close', type: 'button', 'aria-label': t('Закрити'), onclick: () => close() }, icon('x', { size: 20 })),
     body);
   // Закриваємо лише справжній клік по фону: якщо натиснули у вікні (напр., тягнули карту) і відпустили
   // на фоні, браузер шле click на фон — такий «клік» ігноруємо.
@@ -50,14 +56,14 @@ export function openModal(content, { onClose, className = '' } = {}) {
     if (closed) return;
     closed = true;
     document.removeEventListener('keydown', onKey);
-    openModals = Math.max(0, openModals - 1);
-    if (!openModals) document.body.classList.remove('modal-open');
+    openModals.delete(close);
+    if (!openModals.size) document.body.classList.remove('modal-open');
     overlay.remove();
     onClose?.();
   }
 
   document.addEventListener('keydown', onKey);
-  openModals++;
+  openModals.add(close);
   document.body.classList.add('modal-open');
   document.body.append(overlay);
   return { close, body, setContent: (node) => body.replaceChildren(node) };
@@ -97,31 +103,30 @@ export function installRipple(root = document, { reduce = prefersReducedMotion()
   return () => root.removeEventListener('pointerdown', onDown);
 }
 
+// Десятковий знак мовою інтерфейсу: 4.5 → '4,5' українською, '4.5' англійською. Рядок (напр., toFixed) теж можна.
+export const decimal = (x) => (getLang() === 'en' ? String(x) : String(x).replace('.', ','));
+
 export function stars(rating, count) {
-  return h('span', { class: 'rating', title: `Рейтинг ${rating}` },
-    h('span', { class: 'rating-star' }, '★'), ' ', rating ? String(rating).replace('.', ',') : 'новий',
+  return h('span', { class: 'rating', title: t('Рейтинг {rating}', { rating: decimal(rating) }) },
+    h('span', { class: 'rating-star' }, '★'), ' ', rating ? decimal(rating) : t('новий'),
     count != null ? h('span', { class: 'muted' }, ` (${count})`) : null);
 }
 
 const MONTHS = ['січ', 'лют', 'бер', 'кві', 'тра', 'чер', 'лип', 'сер', 'вер', 'жов', 'лис', 'гру'];
-// '2026-10-30' → '30 жов'
+const MONTHS_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const months = () => (getLang() === 'en' ? MONTHS_EN : MONTHS);
+// '2026-10-30' → '30 жов' / '30 Oct'
 export function formatDate(iso) {
   const [, m, d] = iso.split('-').map(Number);
-  return `${d} ${MONTHS[m - 1]}`;
+  return `${d} ${months()[m - 1]}`;
 }
 
 export function monthLabel(date) {
-  return MONTHS[date.getMonth()];
+  return months()[date.getMonth()];
 }
 
 // plural(5, ['точка', 'точки', 'точок']) → 'точок'
-export function plural(n, [one, few, many]) {
-  const m10 = n % 10;
-  const m100 = n % 100;
-  if (m10 === 1 && m100 !== 11) return one;
-  if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return few;
-  return many;
-}
+export { ukPlural as plural } from './i18n.js';
 
 const COVERS = { solar: 'assets/house-ses.jpg', battery: 'assets/apartment.jpg', grid: 'assets/ev-charging.jpg' };
 export function spotCover(spot) {

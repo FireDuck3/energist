@@ -1,5 +1,6 @@
 import { test, eq } from './runner.js';
 import { detailsFromRow, detailsToColumns, detailFacts, hostSince, sessionsLabel, toHostCard } from '../js/host-profile.js';
+import { setLang } from '../js/i18n.js';
 import { validateSpotDetails, validatePhone, normalizePhone } from '../js/validate.js';
 import { toPilotSpot } from '../js/supabase.js';
 import { createPilot } from '../js/pilot.js';
@@ -100,4 +101,12 @@ test('availabilityLabel: відчинено, зачинено, вихідний,
   eq(availabilityLabel(spot, at('2026-11-24T04:00:00Z')).state, 'closed');                                    // 06:00
   eq(availabilityLabel({ ...spot, closedWeekdays: [7] }, at('2026-11-29T10:00:00Z')), { state: 'dayoff', text: 'Сьогодні вихідний' }); // неділя
   eq(availabilityLabel({ ...spot, paused: true }, at('2026-11-24T08:00:00Z')), { state: 'paused', text: 'На паузі' });
+});
+
+test('профіль господаря англійською: стаж і зарядки', () => {
+  setLang('en');
+  try {
+    eq([hostSince('2026-10-15T10:00:00'), sessionsLabel(3, [2, 1.5]), sessionsLabel(0)],
+      ['on WattWay since October 2026', 'Completed charges: 3 · recent: 2 h, 1.5 h', 'No completed charges yet']);
+  } finally { setLang('uk'); }
 });

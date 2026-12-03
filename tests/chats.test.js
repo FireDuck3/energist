@@ -1,5 +1,6 @@
 import { test, eq } from './runner.js';
 import { formatLastMessage, totalUnread, sortChats, unreadLabel } from '../js/chats.js';
+import { setLang } from '../js/i18n.js';
 
 const NOW = new Date('2026-11-18T12:00:00Z'); // 14:00 у Києві
 
@@ -30,4 +31,13 @@ test('sortChats: непрочитані вгорі, далі новіші, бе�
   ];
   eq(sortChats(chats).map((c) => c.id), ['unread', 'new', 'old', 'empty']);
   eq(chats[0].id, 'empty'); // вхідний масив не змінюється
+});
+
+test('formatLastMessage англійською: just now, yesterday, 12 Nov', () => {
+  setLang('en');
+  try {
+    eq(formatLastMessage('2026-11-18T11:59:30Z', NOW), 'just now');
+    eq(formatLastMessage('2026-11-17T20:00:00Z', NOW), 'yesterday');
+    eq(formatLastMessage('2026-11-12T10:00:00Z', NOW), '12 Nov');
+  } finally { setLang('uk'); }
 });

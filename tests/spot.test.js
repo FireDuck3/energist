@@ -1,6 +1,7 @@
 import { test, eq } from './runner.js';
 import { render } from '../js/views/spot.js';
 import { createStore, memoryStorage } from '../js/store.js';
+import { setLang } from '../js/i18n.js';
 
 const ID = '11111111-1111-4111-8111-111111111111';
 const session = (status, uid = null) => ({
@@ -132,4 +133,13 @@ test('картка точки: підтверджений гість бачит�
     eq(/Ви бачите точне місце\. Гості до підтвердження бронювання бачать лише зону ~300 м/.test(box.textContent), true);
     eq(box.querySelector('a[href*="google.com/maps"]'), null);
   } finally { owner.done(); }
+});
+
+test('картка демо-точки англійською: назва, район і відгуки перекладені', () => {
+  setLang('en');
+  const m = mount(null, 'demo');
+  try {
+    const text = m.root.textContent;
+    eq([text.includes("Oleh's solar roof"), text.includes('Vyshenka'), text.match(/[а-яіїєґ]+/gi)], [true, true, null]);
+  } finally { m.done(); setLang('uk'); }
 });

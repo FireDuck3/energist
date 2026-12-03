@@ -1,5 +1,6 @@
 import { test, eq } from './runner.js';
 import { REPORT_REASONS, hostRating, ratingLabel, validateReport, reportErrorText } from '../js/trust.js';
+import { setLang } from '../js/i18n.js';
 
 const spot = (ownerId, stars) => ({ ownerId, reviews: stars.map((s) => ({ stars: s })) });
 
@@ -36,4 +37,12 @@ test('reportErrorText: зрозумілі тексти для кодів сер�
   eq(/10/.test(reportErrorText('WW429', 'daily_limit')), true);
   eq(/власн/.test(reportErrorText('22023', 'own_spot')), true);
   eq(reportErrorText('auth/network-request-failed').length > 10, true);
+});
+
+test('ratingLabel англійською', () => {
+  setLang('en');
+  try {
+    eq([ratingLabel(4.5, 1, 'spot'), ratingLabel(4, 21, 'host'), ratingLabel(null, 0, 'host'), ratingLabel(null, 0, 'spot')],
+      ['★ 4.5 · 1 review', '★ 4.0 · 21 reviews', 'New host', 'New spot']);
+  } finally { setLang('uk'); }
 });

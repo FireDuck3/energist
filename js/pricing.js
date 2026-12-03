@@ -1,5 +1,6 @@
 // Уся грошова математика демо. Чисті функції: без DOM і стану.
 import { COMMISSION, COMMERCIAL_PRICE, DEVICE_CAPACITY } from './data.js';
+import { getLang } from './i18n.js';
 
 export const round2 = (x) => Math.round((x + Number.EPSILON) * 100) / 100;
 
@@ -23,19 +24,20 @@ export function savingsVsCommercial(kwh, price) {
 }
 
 const NB = ' ';
-const groupThousands = (s) => s.replace(/\B(?=(\d{3})+(?!\d))/g, NB);
+const groupThousands = (s, sep = NB) => s.replace(/\B(?=(\d{3})+(?!\d))/g, sep);
 
-// 360 → «360 грн», 129.6 → «129,60 грн»: копійки лише коли вони є.
+// 360 → «360 грн», 129.6 → «129,60 грн»: копійки лише коли вони є. Англійською — «2,987.70 UAH».
 export function formatUAH(x) {
+  const en = getLang() === 'en';
   const v = round2(x);
   const [int, frac] = Math.abs(v).toFixed(2).split('.');
   const sign = v < 0 ? '−' : '';
-  const body = frac === '00' ? groupThousands(int) : `${groupThousands(int)},${frac}`;
-  return `${sign}${body}${NB}грн`;
+  const whole = groupThousands(int, en ? ',' : NB);
+  const body = frac === '00' ? whole : `${whole}${en ? '.' : ','}${frac}`;
+  return `${sign}${body}${NB}${en ? 'UAH' : 'грн'}`;
 }
 
-// 7.2 → «7,2 кВт·год»; до двох знаків, без зайвих нулів.
+// 7.2 → «7,2 кВт·год» / «7.2 kWh»; до двох знаків, без зайвих нулів.
 export function formatKwh(x) {
-  const s = String(round2(x)).replace('.', ',');
-  return `${s}${NB}кВт·год`;
+  return getLang() === 'en' ? `${round2(x)}${NB}kWh` : `${String(round2(x)).replace('.', ',')}${NB}кВт·год`;
 }

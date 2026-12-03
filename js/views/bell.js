@@ -2,6 +2,7 @@
 // Елемент створюється один раз і переставляється в шапку при кожному її перемальовуванні,
 // тож відкритий список не закривається, коли змінюється стан сайту.
 import { h } from '../ui.js';
+import { t } from '../i18n.js';
 
 const ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">'
   + '<path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>';
@@ -11,8 +12,8 @@ const pad = (n) => String(n).padStart(2, '0');
 // «щойно», «5 хв тому», далі — годинник.
 export function timeAgo(at, now = new Date()) {
   const minutes = Math.floor((now - at) / 60000);
-  if (minutes < 1) return 'щойно';
-  if (minutes < 60) return `${minutes} хв тому`;
+  if (minutes < 1) return t('щойно');
+  if (minutes < 60) return t('{minutes} хв тому', { minutes });
   return `${pad(at.getHours())}:${pad(at.getMinutes())}`;
 }
 
@@ -21,9 +22,9 @@ export function createBell(notifications, { doc = document } = {}) {
   const button = h('button', { type: 'button', class: 'bell-button', 'aria-expanded': 'false', 'aria-haspopup': 'true',
     onclick: () => setOpen(!open) }, h('span', { class: 'bell-icon', html: ICON }), count);
   const list = h('ul', { class: 'bell-list' });
-  const clearBtn = h('button', { type: 'button', class: 'link-btn', onclick: () => notifications.clear() }, 'Очистити');
-  const panel = h('div', { class: 'bell-panel card', role: 'region', 'aria-label': 'Сповіщення', hidden: true },
-    h('div', { class: 'bell-head' }, h('b', {}, 'Сповіщення'), clearBtn),
+  const clearBtn = h('button', { type: 'button', class: 'link-btn', onclick: () => notifications.clear() });
+  const panel = h('div', { class: 'bell-panel card', role: 'region', hidden: true },
+    h('div', { class: 'bell-head' }, h('b', { class: 'bell-title' }), clearBtn),
     list);
   const el = h('div', { class: 'bell' }, button, panel);
   // Для читачів екрана: нове сповіщення промовляється, але на екрані нічого не спливає.
@@ -38,7 +39,11 @@ export function createBell(notifications, { doc = document } = {}) {
     const unread = notifications.unreadCount();
     count.hidden = !unread;
     count.textContent = unread > 9 ? '9+' : String(unread);
-    button.setAttribute('aria-label', unread ? `Сповіщення, непрочитаних: ${unread}` : 'Сповіщення');
+    button.setAttribute('aria-label', unread ? t('Сповіщення, непрочитаних: {count}', { count: unread }) : t('Сповіщення'));
+    // Підписи — тут, а не при створенні: дзвіночок живе весь час, а мова може змінитися.
+    clearBtn.textContent = t('Очистити');
+    panel.setAttribute('aria-label', t('Сповіщення'));
+    panel.querySelector('.bell-title').textContent = t('Сповіщення');
     clearBtn.hidden = !items.length;
     if (!open) return;
     const now = new Date();
@@ -52,7 +57,7 @@ export function createBell(notifications, { doc = document } = {}) {
         else link = h('div', { class: 'bell-link' }, body);
         return h('li', { class: cls }, link);
       })
-      : [h('li', { class: 'bell-empty muted' }, 'Сповіщень немає')]));
+      : [h('li', { class: 'bell-empty muted' }, t('Сповіщень немає'))]));
   }
 
   function setOpen(value) {
@@ -95,6 +100,7 @@ export function createBell(notifications, { doc = document } = {}) {
   return {
     el,
     setOpen,
+    redraw: () => draw(),
     destroy() {
       off();
       doc.removeEventListener('pointerdown', onDown);

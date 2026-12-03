@@ -1,5 +1,6 @@
 import { test, eq } from './runner.js';
 import { validateSpotInput, validateSpotForm } from '../js/validate.js';
+import { setLang } from '../js/i18n.js';
 
 const good = {
   title: 'Розетка в гаражі', lat: 49.22, lng: 28.41, pricePerKwh: 11, powerKw: 3.6,
@@ -67,4 +68,13 @@ test('анкета точки: конектор відповідає EVSE, по�
   eq(typeof f({ contact: { ...fullForm.contact, phone: '' } }).phone, 'string');
   eq(typeof f({ contact: { ...fullForm.contact, hasPhoto: false } }).avatar, 'string');
   eq(f({}, { inverter: undefined }), {}); // інвертор — бажано, не обов'язково
+});
+
+test('форма точки англійською: усі помилки без українських слів', () => {
+  setLang('en');
+  try {
+    const { errors } = validateSpotForm({}, { needContact: true, year: 2026 });
+    const text = Object.values(errors).join(' ');
+    eq([Object.keys(errors).length > 5, text.match(/[а-яіїєґ]+/gi)], [true, null]);
+  } finally { setLang('uk'); }
 });

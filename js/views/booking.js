@@ -1,6 +1,7 @@
 // Модалка бронювання: час → підтвердження → зарядка (симуляція) → оплата → відгук.
-import { h, openModal, formatDate } from '../ui.js';
+import { h, openModal, formatDate, decimal } from '../ui.js';
 import { icon, withIcon } from '../icons.js';
+import { t } from '../i18n.js';
 import { notify } from '../notifications.js';
 import { bookingRequestError } from '../booking-errors.js';
 import { availableStarts } from '../filters.js';
@@ -16,12 +17,12 @@ const MAX_HOURS = 6;
 const hourOf = (hhmm) => Number(hhmm.split(':')[0]);
 const pad = (n) => String(n).padStart(2, '0');
 const endTime = (start, hours) => `${pad(hourOf(start) + hours)}:00`;
-const dayLabel = (day) => (day === 'today' ? 'Сьогодні' : 'Завтра');
+const dayLabel = (day) => (day === 'today' ? t('Сьогодні') : t('Завтра'));
 const simClock = (minutes) => `${Math.floor(minutes / 60)}:${pad(Math.floor(minutes % 60))}`;
 
 function progress(active) {
   return h('ol', { class: 'wizard-steps' }, STEPS.map((label, i) =>
-    h('li', { class: i < active ? 'done' : i === active ? 'active' : '' }, h('span', {}, i + 1), label)));
+    h('li', { class: i < active ? 'done' : i === active ? 'active' : '' }, h('span', {}, i + 1), t(label))));
 }
 
 function row(label, value, cls = '') {
@@ -41,7 +42,7 @@ export function openBooking(spot, store, { now = new Date(), session, userHistor
   let avail = spot.pilot ? null : { busy: [], daysOff: [] };
   const days = spot.pilot ? calendarDays(now) : [];
   const statusOf = (day) => dayStatus(day, spot, avail, now);
-  const hostName = spot.hostName ?? store.getState().hosts.find((x) => x.id === spot.hostId)?.name ?? 'господар';
+  const hostName = spot.hostName ?? store.getState().hosts.find((x) => x.id === spot.hostId)?.name ?? t('господар');
   const userName = session?.currentName();
   let booking = null;
   let step = 0;
@@ -67,16 +68,16 @@ export function openBooking(spot, store, { now = new Date(), session, userHistor
 
   async function loadAvailability() {
     avail = null;
-    show(h('div', { class: 'wizard-body' }, h('p', { class: 'muted' }, 'Перевіряємо вільний час…')));
+    show(h('div', { class: 'wizard-body' }, h('p', { class: 'muted' }, t('Перевіряємо вільний час…'))));
     try {
       avail = await pilot.availability(spot.id, days[0], days.at(-1));
     } catch {
       avail = 'error';
       show(h('div', { class: 'wizard-body' },
-        h('h2', {}, 'Не вдалося завантажити календар'),
-        h('p', {}, 'Перевірте з\'єднання й спробуйте ще раз.'),
+        h('h2', {}, t('Не вдалося завантажити календар')),
+        h('p', {}, t("Перевірте з'єднання й спробуйте ще раз.")),
         h('div', { class: 'wizard-actions' },
-          h('button', { type: 'button', class: 'btn btn-primary', onclick: loadAvailability }, 'Спробувати ще раз'))));
+          h('button', { type: 'button', class: 'btn btn-primary', onclick: loadAvailability }, t('Спробувати ще раз')))));
       return;
     }
     if (!sel.date || statusOf(sel.date) !== 'open') sel.date = days.find((d) => statusOf(d) === 'open') ?? null;
@@ -84,14 +85,14 @@ export function openBooking(spot, store, { now = new Date(), session, userHistor
   }
 
   function dayStrip() {
-    return h('div', { class: 'day-strip', role: 'listbox', 'aria-label': 'Дата' }, days.map((d) => {
+    return h('div', { class: 'day-strip', role: 'listbox', 'aria-label': t('Дата') }, days.map((d) => {
       const status = statusOf(d);
       return h('button', { type: 'button', role: 'option', 'aria-selected': String(sel.date === d),
         class: `day-cell day-${status}${sel.date === d ? ' active' : ''}`, disabled: status !== 'open',
-        title: DAY_STATUS_LABEL[status], onclick: () => { sel.date = d; sel.start = null; stepTime(); } },
-        h('span', { class: 'day-wd' }, WEEKDAYS[isoWeekday(d) - 1]),
+        title: t(DAY_STATUS_LABEL[status]), onclick: () => { sel.date = d; sel.start = null; stepTime(); } },
+        h('span', { class: 'day-wd' }, t(WEEKDAYS[isoWeekday(d) - 1])),
         h('b', {}, String(Number(d.slice(8, 10)))),
-        h('span', { class: 'day-state' }, status === 'open' ? '' : DAY_STATUS_LABEL[status]));
+        h('span', { class: 'day-state' }, status === 'open' ? '' : t(DAY_STATUS_LABEL[status])));
     }));
   }
 
@@ -100,7 +101,7 @@ export function openBooking(spot, store, { now = new Date(), session, userHistor
     const entering = step !== shownStep;
     shownStep = step;
     modal.setContent(h('div', { class: `wizard${entering ? ' wizard-enter' : ''}` },
-      h('p', { class: 'eyebrow' }, spot.title),
+      h('p', { class: 'eyebrow' }, t(spot.title)),
       !spot.pilot && progress(step),
       content));
   }
@@ -111,12 +112,12 @@ export function openBooking(spot, store, { now = new Date(), session, userHistor
     const list = starts();
     if (!list.length) {
       show(h('div', { class: 'wizard-body' },
-        spot.pilot && h('div', { class: 'field' }, h('span', { class: 'field-label' }, 'День'), dayStrip()),
-        h('h2', {}, 'Немає вільного часу'),
+        spot.pilot && h('div', { class: 'field' }, h('span', { class: 'field-label' }, t('День')), dayStrip()),
+        h('h2', {}, t('Немає вільного часу')),
         h('p', {}, spot.pilot
-          ? 'На найближчі 30 днів вільного часу немає: точка на паузі, у вихідних або повністю заброньована.'
-          : `Господар приймає з ${spot.schedule.from} до ${spot.schedule.to} — у цей проміжок не вміщується жодна година зарядки.`),
-        h('div', { class: 'wizard-actions' }, h('button', { type: 'button', class: 'btn btn-primary', onclick: () => modal.close() }, 'Зрозуміло'))));
+          ? t('На найближчі 30 днів вільного часу немає: точка на паузі, у вихідних або повністю заброньована.')
+          : t('Господар приймає з {from} до {to} — у цей проміжок не вміщується жодна година зарядки.', { from: spot.schedule.from, to: spot.schedule.to })),
+        h('div', { class: 'wizard-actions' }, h('button', { type: 'button', class: 'btn btn-primary', onclick: () => modal.close() }, t('Зрозуміло')))));
       return;
     }
     if (!list.includes(sel.start)) sel.start = list[0];
@@ -126,31 +127,31 @@ export function openBooking(spot, store, { now = new Date(), session, userHistor
       h('button', { type: 'button', class: `chip${active ? ' active' : ''}`, onclick, disabled }, label);
 
     show(h('div', { class: 'wizard-body' },
-      h('h2', {}, 'Коли заряджаємось?'),
-      h('div', { class: 'field' }, h('span', { class: 'field-label' }, 'Пристрій'),
+      h('h2', {}, t('Коли заряджаємось?')),
+      h('div', { class: 'field' }, h('span', { class: 'field-label' }, t('Пристрій')),
         h('div', { class: 'chips' }, DEVICES.filter((d) => spot.devices.includes(d.id)).map((d) =>
-          choice(d.label, sel.device === d.id, () => { sel.device = d.id; stepTime(); })))),
-      spot.pilot && h('div', { class: 'field' }, h('span', { class: 'field-label' }, 'День'), dayStrip()),
-      !spot.pilot && h('div', { class: 'field' }, h('span', { class: 'field-label' }, 'День'),
+          choice(t(d.label), sel.device === d.id, () => { sel.device = d.id; stepTime(); })))),
+      spot.pilot && h('div', { class: 'field' }, h('span', { class: 'field-label' }, t('День')), dayStrip()),
+      !spot.pilot && h('div', { class: 'field' }, h('span', { class: 'field-label' }, t('День')),
         h('div', { class: 'chips' },
-          choice(`Сьогодні, ${formatDate(isoDay(0, now))}`, sel.day === 'today', () => { sel.day = 'today'; stepTime(); }, !todayStarts.length),
-          choice(`Завтра, ${formatDate(isoDay(1, now))}`, sel.day === 'tomorrow', () => { sel.day = 'tomorrow'; stepTime(); })),
-        !todayStarts.length && h('p', { class: 'hint' }, `На сьогодні вільних слотів уже немає (працює ${spot.schedule.from}–${spot.schedule.to}) — бронюємо на завтра.`)),
-      h('div', { class: 'field' }, h('span', { class: 'field-label' }, 'Початок'),
+          choice(`${t('Сьогодні')}, ${formatDate(isoDay(0, now))}`, sel.day === 'today', () => { sel.day = 'today'; stepTime(); }, !todayStarts.length),
+          choice(`${t('Завтра')}, ${formatDate(isoDay(1, now))}`, sel.day === 'tomorrow', () => { sel.day = 'tomorrow'; stepTime(); })),
+        !todayStarts.length && h('p', { class: 'hint' }, t('На сьогодні вільних слотів уже немає (працює {from}–{to}) — бронюємо на завтра.', { from: spot.schedule.from, to: spot.schedule.to }))),
+      h('div', { class: 'field' }, h('span', { class: 'field-label' }, t('Початок')),
         h('div', { class: 'chips slots' }, list.map((t) =>
           choice(t, sel.start === t, () => { sel.start = t; stepTime(); })))),
-      h('div', { class: 'field' }, h('span', { class: 'field-label' }, 'Тривалість'),
+      h('div', { class: 'field' }, h('span', { class: 'field-label' }, t('Тривалість')),
         h('div', { class: 'stepper' },
-          h('button', { type: 'button', class: 'stepper-btn', 'aria-label': 'Менше', disabled: sel.hours <= 1,
+          h('button', { type: 'button', class: 'stepper-btn', 'aria-label': t('Менше'), disabled: sel.hours <= 1,
             onclick: () => { sel.hours--; stepTime(); } }, '−'),
-          h('span', { class: 'stepper-value' }, `${sel.hours} год · до ${endTime(sel.start, sel.hours)}`),
-          h('button', { type: 'button', class: 'stepper-btn', 'aria-label': 'Більше', disabled: sel.hours >= maxHours(),
+          h('span', { class: 'stepper-value' }, t('{hours} год · до {end}', { hours: sel.hours, end: endTime(sel.start, sel.hours) })),
+          h('button', { type: 'button', class: 'stepper-btn', 'aria-label': t('Більше'), disabled: sel.hours >= maxHours(),
             onclick: () => { sel.hours++; stepTime(); } }, '+'))),
       h('div', { class: 'estimate' },
-        h('span', {}, `≈ ${formatKwh(kwh)} за ${String(spot.powerKw).replace('.', ',')} кВт`),
-        h('b', {}, `до ${formatUAH(holdAmount(kwh, spot.pricePerKwh))}`)),
+        h('span', {}, t('≈ {kwh} за {power} кВт', { kwh: formatKwh(kwh), power: decimal(spot.powerKw) })),
+        h('b', {}, t('до {amount}', { amount: formatUAH(holdAmount(kwh, spot.pricePerKwh)) }))),
       h('div', { class: 'wizard-actions' },
-        h('button', { type: 'button', class: 'btn btn-primary btn-lg', onclick: stepConfirm }, 'Далі'))));
+        h('button', { type: 'button', class: 'btn btn-primary btn-lg', onclick: stepConfirm }, t('Далі')))));
   }
 
   // ---- Крок 2: підтвердження ----
@@ -161,23 +162,23 @@ export function openBooking(spot, store, { now = new Date(), session, userHistor
     // Помилка запиту — у самому вікні: дзвіночок у шапці закритий модалкою.
     const requestError = h('p', { class: 'field-error form-error', role: 'alert', hidden: true });
     show(h('div', { class: 'wizard-body' },
-      h('h2', {}, 'Перевірте бронювання'),
+      h('h2', {}, t('Перевірте бронювання')),
       h('div', { class: 'summary' },
-        row('Точка', `${spot.title}, ${spot.district}`),
-        row('Пристрій', DEVICES.find((d) => d.id === sel.device).label),
-        row('Коли', `${whenLabel()}, ${sel.start}–${endTime(sel.start, sel.hours)}`),
-        row('Очікувано', formatKwh(kwh)),
-        row('Ціна', `${formatUAH(spot.pricePerKwh)} / кВт·год`)),
+        row(t('Точка'), `${t(spot.title)}, ${t(spot.district)}`),
+        row(t('Пристрій'), t(DEVICES.find((d) => d.id === sel.device).label)),
+        row(t('Коли'), `${whenLabel()}, ${sel.start}–${endTime(sel.start, sel.hours)}`),
+        row(t('Очікувано'), formatKwh(kwh)),
+        row(t('Ціна'), `${formatUAH(spot.pricePerKwh)} / ${t('кВт·год')}`)),
       spot.pilot && h('p', { class: 'muted' },
-        'Онлайн-оплати поки немає: про оплату домовляєтеся з господарем у чаті. Точне місце точки відкриється, щойно господар підтвердить запит.'),
+        t('Онлайн-оплати поки немає: про оплату домовляєтеся з господарем у чаті. Точне місце точки відкриється, щойно господар підтвердить запит.')),
       !spot.pilot && h('div', { class: 'secure' },
         h('span', { class: 'secure-icon' }, icon('lock', { size: 24 })),
         h('div', {},
-          h('b', {}, 'Безпечна угода'),
-          h('p', {}, `${formatUAH(hold)} буде заморожено на картці. Спишемо лише за фактично отриману енергію, різницю повернемо одразу після зарядки.`))),
+          h('b', {}, t('Безпечна угода')),
+          h('p', {}, t('{amount} буде заморожено на картці. Спишемо лише за фактично отриману енергію, різницю повернемо одразу після зарядки.', { amount: formatUAH(hold) })))),
       requestError,
       h('div', { class: 'wizard-actions' },
-        h('button', { type: 'button', class: 'btn btn-ghost', onclick: stepTime }, '← Назад'),
+        h('button', { type: 'button', class: 'btn btn-ghost', onclick: stepTime }, `← ${t('Назад')}`),
         spot.pilot && h('button', { type: 'button', class: 'btn btn-primary btn-lg', async onclick(e) {
           const button = e.currentTarget;
           button.disabled = true;
@@ -185,21 +186,21 @@ export function openBooking(spot, store, { now = new Date(), session, userHistor
           try {
             await pilot.request(spot.id, { device: sel.device, start: sel.start, hours: sel.hours, date: sel.date });
             modal.close();
-            notify('Запит надіслано. Статус — у «Мої бронювання».', { href: '#/bookings' });
+            notify(t('Запит надіслано. Статус — у «Мої бронювання».'), { href: '#/bookings' });
           } catch (error) {
             if (error.code === '23P01') { // інший гість щойно забронював цей час
-              notify('Цей час щойно зайняли — оберіть інший.', { kind: 'error' });
+              notify(t('Цей час щойно зайняли — оберіть інший.'), { kind: 'error' });
               await loadAvailability();
               return;
             }
             requestError.textContent = bookingRequestError(error);
             requestError.hidden = false;
           } finally { button.disabled = false; }
-        } }, 'Надіслати запит'),
+        } }, t('Надіслати запит')),
         !spot.pilot && h('button', { type: 'button', class: 'btn btn-primary btn-lg', onclick: () => {
           booking = store.createBooking({ spotId: spot.id, ...sel, guestName: userName });
           stepCharging();
-        } }, `Підтвердити і заморозити ${formatUAH(hold)}`))));
+        } }, t('Підтвердити і заморозити {amount}', { amount: formatUAH(hold) })))));
   }
 
   // ---- Крок 3: зарядка ----
@@ -214,15 +215,15 @@ export function openBooking(spot, store, { now = new Date(), session, userHistor
     const clock = h('b', {}, `0:00 / ${simClock(totalMin)}`);
 
     show(h('div', { class: 'wizard-body' },
-      h('h2', {}, withIcon('zap', 'Заряджається…', { size: 24 })),
+      h('h2', {}, withIcon('zap', t('Заряджається…'), { size: 24 })),
       h('div', { class: 'battery' }, h('div', { class: 'battery-body' }, fill, pct), h('div', { class: 'battery-cap' })),
       h('div', { class: 'meters' },
-        h('div', { class: 'meter' }, h('span', {}, 'Отримано'), kwhEl),
-        h('div', { class: 'meter' }, h('span', {}, 'До сплати'), costEl),
-        h('div', { class: 'meter' }, h('span', {}, 'Час сесії'), clock)),
-      h('p', { class: 'hint' }, `Демо прискорене: уся сесія займає ${SIM_DURATION_MS / 1000} секунд.`),
+        h('div', { class: 'meter' }, h('span', {}, t('Отримано')), kwhEl),
+        h('div', { class: 'meter' }, h('span', {}, t('До сплати')), costEl),
+        h('div', { class: 'meter' }, h('span', {}, t('Час сесії')), clock)),
+      h('p', { class: 'hint' }, t('Демо прискорене: уся сесія займає {seconds} секунд.', { seconds: SIM_DURATION_MS / 1000 })),
       h('div', { class: 'wizard-actions' },
-        h('button', { type: 'button', class: 'btn btn-secondary', onclick: finishCharging }, 'Завершити раніше'))));
+        h('button', { type: 'button', class: 'btn btn-secondary', onclick: finishCharging }, t('Завершити раніше')))));
 
     const startedAt = performance.now();
     const tick = (t) => {
@@ -258,42 +259,42 @@ export function openBooking(spot, store, { now = new Date(), session, userHistor
     show(h('div', { class: 'wizard-body' },
       h('div', { class: 'success' },
         h('span', { class: 'check-wrap', html: '<svg class="check" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24"/><path d="M15 27l7 7 15-15"/></svg>' }),
-        h('h2', {}, 'Зарядка завершена!')),
+        h('h2', {}, t('Зарядка завершена!'))),
       h('div', { class: 'summary' },
-        row('Отримано енергії', formatKwh(paid.actualKwh)),
-        row('Сума до сплати', formatUAH(paid.total), 'sum-total'),
-        row(`Господарю (${hostName})`, formatUAH(paid.hostPayout), 'sum-sub'),
-        row(`Комісія WattWay ${Math.round(COMMISSION * 100)}%`, formatUAH(paid.fee), 'sum-sub'),
-        row('Повернуто із заморожених', formatUAH(round2(paid.heldAmount - paid.total)))),
+        row(t('Отримано енергії'), formatKwh(paid.actualKwh)),
+        row(t('Сума до сплати'), formatUAH(paid.total), 'sum-total'),
+        row(t('Господарю ({name})', { name: t(hostName) }), formatUAH(paid.hostPayout), 'sum-sub'),
+        row(t('Комісія WattWay {percent}%', { percent: Math.round(COMMISSION * 100) }), formatUAH(paid.fee), 'sum-sub'),
+        row(t('Повернуто із заморожених'), formatUAH(round2(paid.heldAmount - paid.total)))),
       saved > 0 && h('div', { class: 'saved-banner' },
-        withIcon('heart', `Ви зекономили ${formatUAH(saved)} порівняно з комерційною зарядкою (~${COMMERCIAL_PRICE} грн/кВт·год)`)),
+        withIcon('heart', t('Ви зекономили {amount} порівняно з комерційною зарядкою (~{price} грн/кВт·год)', { amount: formatUAH(saved), price: COMMERCIAL_PRICE }))),
       h('div', { class: 'wizard-actions' },
-        h('button', { type: 'button', class: 'btn btn-ghost', onclick: () => modal.close() }, 'Готово'),
-        h('button', { type: 'button', class: 'btn btn-primary btn-lg', onclick: stepReview }, 'Залишити відгук'))));
+        h('button', { type: 'button', class: 'btn btn-ghost', onclick: () => modal.close() }, t('Готово')),
+        h('button', { type: 'button', class: 'btn btn-primary btn-lg', onclick: stepReview }, t('Залишити відгук')))));
   }
 
   // ---- Крок 5: відгук ----
   function stepReview() {
     step = 4;
     let rating = 5;
-    const starsBox = h('div', { class: 'star-input', role: 'radiogroup', 'aria-label': 'Оцінка' });
+    const starsBox = h('div', { class: 'star-input', role: 'radiogroup', 'aria-label': t('Оцінка') });
     const drawStars = () => starsBox.replaceChildren(...[1, 2, 3, 4, 5].map((n) =>
       h('button', { type: 'button', class: n <= rating ? 'on' : '', role: 'radio', 'aria-checked': String(n === rating),
-        'aria-label': `${n} з 5`, onclick: () => { rating = n; drawStars(); } }, '★')));
+        'aria-label': t('{stars} з 5', { stars: n }), onclick: () => { rating = n; drawStars(); } }, '★')));
     drawStars();
-    const text = h('textarea', { class: 'input', rows: 3, placeholder: 'Як усе пройшло? Чи легко було знайти розетку?' });
+    const text = h('textarea', { class: 'input', rows: 3, placeholder: t('Як усе пройшло? Чи легко було знайти розетку?') });
 
     show(h('div', { class: 'wizard-body' },
-      h('h2', {}, 'Оцініть зарядку'),
+      h('h2', {}, t('Оцініть зарядку')),
       starsBox,
       text,
       h('div', { class: 'wizard-actions' },
-        h('button', { type: 'button', class: 'btn btn-ghost', onclick: () => modal.close() }, 'Пропустити'),
+        h('button', { type: 'button', class: 'btn btn-ghost', onclick: () => modal.close() }, t('Пропустити')),
         h('button', { type: 'button', class: 'btn btn-primary btn-lg', onclick: () => {
-          store.addReview(booking.id, { stars: rating, text: text.value.trim() || 'Все пройшло чудово!', author: userName });
+          store.addReview(booking.id, { stars: rating, text: text.value.trim() || t('Все пройшло чудово!'), author: userName });
           modal.close();
-          notify('Дякуємо за відгук!');
-        } }, 'Надіслати відгук'))));
+          notify(t('Дякуємо за відгук!'));
+        } }, t('Надіслати відгук')))));
   }
 
   if (spot.pilot) void loadAvailability(); else stepTime();

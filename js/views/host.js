@@ -1,5 +1,6 @@
 // Кабінет господаря — шлях Олега.
-import { h, openModal, formatDate, stars, spotCover, plural } from '../ui.js';
+import { h, openModal, formatDate, stars, spotCover, decimal } from '../ui.js';
+import { t, tPlural, getLang } from '../i18n.js';
 import { notify } from '../notifications.js';
 import { hostSummary, bookingHostAmount } from '../stats.js';
 import { validateSpotForm, validatePhone } from '../validate.js';
@@ -29,11 +30,15 @@ const STATUS = {
 const DISTRICTS = [...new Set(SPOTS.map((s) => s.district))].sort((a, b) => a.localeCompare(b, 'uk'));
 const MONTH_NAMES = ['січень', 'лютий', 'березень', 'квітень', 'травень', 'червень', 'липень', 'серпень', 'вересень', 'жовтень', 'листопад', 'грудень'];
 
+// Мітки форми бувають рядком або масивом (req: «Назва *») — перекладаємо лише рядки.
+const tr = (label) => (typeof label === 'string' ? t(label) : label);
+const trAttrs = (attrs = {}) => (attrs.placeholder ? { ...attrs, placeholder: t(attrs.placeholder) } : attrs);
+
 function tile(label, value, note) {
   return h('div', { class: 'stat card' },
-    h('span', { class: 'stat-label' }, label),
+    h('span', { class: 'stat-label' }, t(label)),
     h('b', { class: 'stat-value' }, value),
-    note && h('span', { class: 'stat-note' }, note));
+    note && h('span', { class: 'stat-note' }, t(note)));
 }
 
 function chart(months) {
@@ -48,33 +53,33 @@ function chart(months) {
 
 function bookingRow(b, spot, store) {
   const [label, cls] = STATUS[b.status];
-  const device = DEVICES.find((d) => d.id === b.device)?.label;
+  const device = t(DEVICES.find((d) => d.id === b.device)?.label ?? '');
   const done = b.status === 'paid' || b.status === 'reviewed';
   const amount = bookingHostAmount(b, spot);
   return h('li', { class: 'booking' },
-    h('span', { class: 'avatar avatar-sm' }, b.guestName[0]),
+    h('span', { class: 'avatar avatar-sm' }, t(b.guestName)[0]),
     h('div', { class: 'booking-main' },
-      h('div', {}, h('b', {}, b.guestName), h('span', { class: 'muted' }, ` · ${device}`)),
-      h('div', { class: 'muted booking-meta' }, `${spot.title} · ${formatDate(b.date)}, ${b.start} · ${b.hours} год`),
-      h('span', { class: `badge ${cls}` }, label)),
+      h('div', {}, h('b', {}, t(b.guestName)), h('span', { class: 'muted' }, ` · ${device}`)),
+      h('div', { class: 'muted booking-meta' }, `${t(spot.title)} · ${formatDate(b.date)}, ${b.start} · ${t('{hours} год', { hours: b.hours })}`),
+      h('span', { class: `badge ${cls}` }, t(label))),
     h('div', { class: 'booking-side' },
       h('b', {}, amount == null ? '—' : done ? `+${formatUAH(amount)}` : `≈ ${formatUAH(amount)}`),
       h('span', { class: 'muted' }, formatKwh(done ? b.actualKwh : b.estimatedKwh)),
       b.status === 'pending' && h('div', { class: 'booking-actions' },
         h('button', { type: 'button', class: 'btn btn-ok btn-sm', onclick: () => {
           store.confirmBooking(b.id);
-          notify(`Бронювання підтверджено — ${b.guestName}, ${formatDate(b.date)} о ${b.start}`);
-        } }, 'Підтвердити'),
-        h('button', { type: 'button', class: 'btn btn-danger-ghost btn-sm', onclick: () => store.declineBooking(b.id) }, 'Відхилити'))));
+          notify(t('Бронювання підтверджено — {name}, {date} о {time}', { name: t(b.guestName), date: formatDate(b.date), time: b.start }));
+        } }, t('Підтвердити')),
+        h('button', { type: 'button', class: 'btn btn-danger-ghost btn-sm', onclick: () => store.declineBooking(b.id) }, t('Відхилити')))));
 }
 
 function ownSpotCard(spot) {
   return h('a', { class: 'own-spot card', href: `#/spot/${spot.id}` },
     h('img', { src: spotCover(spot), alt: '' }),
     h('div', { class: 'own-spot-body' },
-      h('span', { class: `source-badge source-${spot.source}` }, withIcon(SOURCES[spot.source].icon, SOURCES[spot.source].label, { size: 14 })),
-      h('b', {}, spot.title),
-      h('span', { class: 'muted' }, `${formatUAH(spot.pricePerKwh)} / кВт·год · `, stars(spotRating(spot), spot.reviews.length))));
+      h('span', { class: `source-badge source-${spot.source}` }, withIcon(SOURCES[spot.source].icon, t(SOURCES[spot.source].label), { size: 14 })),
+      h('b', {}, t(spot.title)),
+      h('span', { class: 'muted' }, `${formatUAH(spot.pricePerKwh)} / ${t('кВт·год')} · `, stars(spotRating(spot), spot.reviews.length))));
 }
 
 // ---- Анкета точки «Додати точку» / «Редагувати точку» (15 полів, docs/host-data.md) ----
@@ -111,35 +116,35 @@ export function openAddSpot(store, hostName, publish, existing = null, { pilot =
 
   const errorEls = {};
   const err = (key) => (errorEls[key] = h('span', { class: 'field-error', hidden: true }));
-  const req = (label) => [label, h('span', { class: 'req', 'aria-hidden': 'true' }, ' *')];
+  const req = (label) => [t(label), h('span', { class: 'req', 'aria-hidden': 'true' }, ' *')];
   const field = (label, control, key, hint) =>
-    h('label', { class: 'form-field' }, h('span', { class: 'field-label' }, label), control,
-      hint && h('span', { class: 'hint' }, hint), key && err(key));
+    h('label', { class: 'form-field' }, h('span', { class: 'field-label' }, tr(label)), control,
+      hint && h('span', { class: 'hint' }, tr(hint)), key && err(key));
   const group = (label, control, key, hint) =>
-    h('div', { class: 'form-field' }, h('span', { class: 'field-label' }, label), control,
-      hint && h('span', { class: 'hint' }, hint), key && err(key));
+    h('div', { class: 'form-field' }, h('span', { class: 'field-label' }, tr(label)), control,
+      hint && h('span', { class: 'hint' }, tr(hint)), key && err(key));
 
   // Чипи з перемальовуванням: варіанти можуть залежати від інших полів (напр., конектори від EVSE).
   const chips = (options, isActive, onPick) => {
     const box = h('div', { class: 'chips' });
     const draw = () => box.replaceChildren(...options().map(([value, label]) =>
       h('button', { type: 'button', class: `chip${isActive(value) ? ' active' : ''}`, 'aria-pressed': String(isActive(value)),
-        onclick: () => { onPick(value); draw(); } }, label)));
+        onclick: () => { onPick(value); draw(); } }, tr(label))));
     draw();
     return { el: box, draw };
   };
   const setDetail = (key, value) => { input.details = { ...input.details, [key]: value }; };
   const d = input.details;
-  const numInput = (value, onValue, attrs) => h('input', { class: 'input', type: 'number', value: value ?? '', ...attrs,
+  const numInput = (value, onValue, attrs) => h('input', { class: 'input', type: 'number', value: value ?? '', ...trAttrs(attrs),
     oninput: (e) => onValue(e.target.value === '' ? NaN : Number(e.target.value)) });
-  const textInput = (value, onValue, attrs) => h('input', { class: 'input', type: 'text', value: value ?? '', ...attrs,
+  const textInput = (value, onValue, attrs) => h('input', { class: 'input', type: 'text', value: value ?? '', ...trAttrs(attrs),
     oninput: (e) => onValue(e.target.value) });
-  const textArea = (value, onValue, attrs) => h('textarea', { class: 'input', rows: 3, ...attrs,
+  const textArea = (value, onValue, attrs) => h('textarea', { class: 'input', rows: 3, ...trAttrs(attrs),
     oninput: (e) => onValue(e.target.value) }, value ?? '');
   const yesNo = (get, set) => chips(() => [[true, 'Є'], [false, 'Немає']], (v) => get() === v, set);
 
   // 1. Про вас: ім'я, прізвище, телефон, фото
-  const avatarImg = h('img', { class: 'avatar-preview', alt: 'Ваше фото', hidden: !contact.avatarPath });
+  const avatarImg = h('img', { class: 'avatar-preview', alt: t('Ваше фото'), hidden: !contact.avatarPath });
   if (contact.avatarPath) avatarImg.src = pilot.photoUrl(contact.avatarPath);
   const avatarInput = h('input', { type: 'file', accept: PHOTO_LIMITS.types.join(','), hidden: true,
     async onchange(e) {
@@ -155,16 +160,16 @@ export function openAddSpot(store, hostName, publish, existing = null, { pilot =
         avatarImg.src = URL.createObjectURL(avatarBlob);
         avatarImg.hidden = false;
       } catch {
-        errorEls.avatar.textContent = 'Не вдалося прочитати фото. Спробуйте інше.';
+        errorEls.avatar.textContent = t('Не вдалося прочитати фото. Спробуйте інше.');
         errorEls.avatar.hidden = false;
       }
     } });
   const aboutYou = live && h('fieldset', { class: 'form-section' },
-    h('legend', {}, '1. Про вас'),
-    h('p', { class: 'hint' }, "Ім'я, фото й бажані канали зв'язку бачать гості в картці точки. Телефон і email — усі, хто увійшов на сайт."),
+    h('legend', {}, `1. ${t('Про вас')}`),
+    h('p', { class: 'hint' }, t("Ім'я, фото й бажані канали зв'язку бачать гості в картці точки. Телефон і email — усі, хто увійшов на сайт.")),
     h('div', { class: 'avatar-row' }, avatarImg,
       group(req('Ваше фото'), h('button', { type: 'button', class: 'btn btn-secondary btn-sm', onclick: () => avatarInput.click() },
-        contact.avatarPath ? 'Змінити фото' : 'Вибрати фото'), 'avatar', 'JPEG, PNG або WebP'),
+        contact.avatarPath ? t('Змінити фото') : t('Вибрати фото')), 'avatar', 'JPEG, PNG або WebP'),
       avatarInput),
     h('div', { class: 'form-grid' },
       field(req("Ім'я"), textInput(contact.firstName, (v) => { contact.firstName = v; }, { maxlength: 60, autocomplete: 'given-name' }), 'firstName'),
@@ -178,7 +183,7 @@ export function openAddSpot(store, hostName, publish, existing = null, { pilot =
 
   // 2. Станція
   const mapEl = h('div', { class: 'mini-map' });
-  const coordsNote = h('span', { class: 'hint' }, 'Клікніть на карті, де знаходиться станція');
+  const coordsNote = h('span', { class: 'hint' }, t('Клікніть на карті, де знаходиться станція'));
   const capacityField = field(req('Ємність акумулятора, кВт·год'),
     numInput(d.storageKwh > 0 ? d.storageKwh : null, (v) => setDetail('storageKwh', v), { min: 0.1, max: 500, step: 0.1 }), 'storageKwh');
   capacityField.hidden = input.hasBattery !== true;
@@ -189,7 +194,7 @@ export function openAddSpot(store, hostName, publish, existing = null, { pilot =
     else if (!(input.details.storageKwh > 0)) setDetail('storageKwh', NaN);
   });
   const station = h('fieldset', { class: 'form-section' },
-    h('legend', {}, live ? '2. Станція' : 'Станція'),
+    h('legend', {}, live ? `2. ${t('Станція')}` : t('Станція')),
     h('div', { class: 'form-grid' },
       field(req('Назва'), textInput(input.title, (v) => { input.title = v; }, { maxlength: 100, placeholder: 'Напр.: Сонячний дах на Вишеньці' }), 'title'),
       field(req('Населений пункт'), textInput(input.district, (v) => { input.district = v; },
@@ -212,7 +217,7 @@ export function openAddSpot(store, hostName, publish, existing = null, { pilot =
     return keys.map((k) => [k, CONNECTORS[k]]);
   };
   const connectorChips = chips(connectorOptions, (v) => input.connector === v, (v) => { input.connector = v; });
-  const connectorHint = h('span', { class: 'hint' }, 'Спершу вкажіть, чи є зарядна станція');
+  const connectorHint = h('span', { class: 'hint' }, t('Спершу вкажіть, чи є зарядна станція'));
   const syncConnector = () => {
     if (!connectorOptions().some(([k]) => k === input.connector)) input.connector = null;
     connectorHint.hidden = input.details.hasEvse != null;
@@ -224,7 +229,7 @@ export function openAddSpot(store, hostName, publish, existing = null, { pilot =
   const workdays = chips(() => WEEKDAY_NAMES.map((n, i) => [i + 1, n]), (v) => !closed.includes(v),
     (v) => { closed = closed.includes(v) ? closed.filter((x) => x !== v) : [...closed, v].sort(); });
   const charging = h('fieldset', { class: 'form-section' },
-    h('legend', {}, live ? '3. Заряджання' : 'Заряджання'),
+    h('legend', {}, live ? `3. ${t('Заряджання')}` : t('Заряджання')),
     group(req('Зарядна станція (EVSE)'), evse.el, 'hasEvse', 'Немає — гість заряджається від звичайної розетки або USB'),
     group(req('Тип конектора'), [connectorChips.el, connectorHint], 'connector'),
     h('div', { class: 'form-grid' },
@@ -234,7 +239,7 @@ export function openAddSpot(store, hostName, publish, existing = null, { pilot =
         'pricePerKwh', '8–15 грн — середня ціна в місті')),
     group(req('Тип паркування'), chips(() => Object.entries(PARKING_TYPES), (v) => input.details.parkingType === v, (v) => setDetail('parkingType', v)).el, 'parkingType'),
     group(req('Графік доступності'), [h('div', { class: 'time-row' }, time('from'), h('span', {}, '—'), time('to')),
-      live && creating && h('div', { class: 'workdays' }, h('span', { class: 'hint' }, 'Робочі дні'), workdays.el)],
+      live && creating && h('div', { class: 'workdays' }, h('span', { class: 'hint' }, t('Робочі дні')), workdays.el)],
     'schedule', live && !creating ? 'Робочі дні й вихідні — кнопка «Графік» на картці точки' : null),
     live && creating && err('workdays'),
     group(req('Які пристрої можна заряджати'), chips(() => DEVICES.map((x) => [x.id, x.label]), (v) => input.devices.includes(v), (v) => {
@@ -249,27 +254,27 @@ export function openAddSpot(store, hostName, publish, existing = null, { pilot =
       const { ok, errors } = checkPhotos([...e.target.files], 0, { beforeResize: true });
       e.target.value = '';
       photoFiles = ok.slice(0, PHOTO_LIMITS.max);
-      photoList.textContent = photoFiles.length ? `Обрано: ${photoFiles.map((f) => f.name).join(', ')}` : '';
+      photoList.textContent = photoFiles.length ? t('Обрано: {files}', { files: photoFiles.map((f) => f.name).join(', ') }) : '';
       errorEls.photos.textContent = errors.join(' ');
       errorEls.photos.hidden = !errors.length;
     } });
   const photosAndTerms = h('fieldset', { class: 'form-section' },
-    h('legend', {}, live ? '4. Фото й умови' : 'Умови'),
+    h('legend', {}, live ? `4. ${t('Фото й умови')}` : t('Умови')),
     live && (creating
-      ? group("Фотографії об'єкта", [h('button', { type: 'button', class: 'btn btn-secondary btn-sm', onclick: () => photoInput.click() }, '+ Вибрати фото'), photoList, photoInput],
-        'photos', `Бажано. До ${PHOTO_LIMITS.max} фото, перше — обкладинка на карті.`)
-      : h('p', { class: 'hint' }, "Фото об'єкта — кнопка «Фото» на картці точки.")),
+      ? group("Фотографії об'єкта", [h('button', { type: 'button', class: 'btn btn-secondary btn-sm', onclick: () => photoInput.click() }, `+ ${t('Вибрати фото')}`), photoList, photoInput],
+        'photos', t('Бажано. До {max} фото, перше — обкладинка на карті.', { max: PHOTO_LIMITS.max }))
+      : h('p', { class: 'hint' }, t("Фото об'єкта — кнопка «Фото» на картці точки."))),
     field('Короткий опис умов', textArea(d.terms, (v) => setDetail('terms', v),
       { maxlength: 500, placeholder: 'Напр.: оплата готівкою або на картку; кабель є; заїзд через ворота з вулиці' }), 'terms', 'Бажано'));
 
   // Додатково — поля з попереднього спринту, необов'язкові
   const select = (key, options, parse = (v) => v) => h('select', { class: 'input',
     onchange: (e) => setDetail(key, e.target.value === '' ? null : parse(e.target.value)) },
-  h('option', { value: '' }, 'Не вказано'),
-  Object.entries(options).map(([v, label]) => h('option', { value: v, selected: String(d[key]) === v }, label)));
+  h('option', { value: '' }, t('Не вказано')),
+  Object.entries(options).map(([v, label]) => h('option', { value: v, selected: String(d[key]) === v }, t(label))));
   const yesNoOptions = { true: 'Так', false: 'Ні' };
   const more = h('details', { class: 'form-section form-more' },
-    h('summary', {}, "Додатково (необов'язково)"),
+    h('summary', {}, t("Додатково (необов'язково)")),
     h('div', { class: 'form-grid' },
       field('Рік встановлення СЕС', numInput(d.installYear, (v) => setDetail('installYear', v), { min: 1990, max: new Date().getFullYear(), step: 1 }), 'installYear'),
       field('Напруга', select('voltageV', VOLTAGES, Number), 'voltageV'),
@@ -280,15 +285,15 @@ export function openAddSpot(store, hostName, publish, existing = null, { pilot =
   // Помилка відправки — у самій формі: дзвіночок у шапці закритий модалкою.
   const submitError = h('p', { class: 'field-error form-error', role: 'alert', hidden: true });
   const form = h('form', { class: 'wizard add-form', novalidate: true, onsubmit: submit },
-    h('p', { class: 'eyebrow' }, 'Кабінет господаря'),
-    h('h2', {}, existing ? 'Редагувати точку' : 'Додати точку'),
-    h('p', { class: 'muted' }, 'Поля з ', h('span', { class: 'req' }, '*'), " — обов'язкові. ",
-      existing ? 'Уже створені бронювання не зміняться.' : 'Назву й координати точки побачать усі на карті.'),
+    h('p', { class: 'eyebrow' }, t('Кабінет господаря')),
+    h('h2', {}, existing ? t('Редагувати точку') : t('Додати точку')),
+    h('p', { class: 'muted' }, `${t('Поля з')} `, h('span', { class: 'req' }, '*'), ` ${t("— обов'язкові.")} `,
+      existing ? t('Уже створені бронювання не зміняться.') : t('Назву й координати точки побачать усі на карті.')),
     aboutYou, station, charging, photosAndTerms, more,
     submitError,
     h('div', { class: 'wizard-actions' },
-      h('button', { type: 'button', class: 'btn btn-ghost', onclick: () => modal.close() }, 'Скасувати'),
-      h('button', { type: 'submit', class: 'btn btn-primary btn-lg' }, existing ? 'Зберегти' : 'Додати на карту')));
+      h('button', { type: 'button', class: 'btn btn-ghost', onclick: () => modal.close() }, t('Скасувати')),
+      h('button', { type: 'submit', class: 'btn btn-primary btn-lg' }, existing ? t('Зберегти') : t('Додати на карту'))));
 
   let map = null;
   const modal = openModal(form, { className: 'modal-wide', onClose: () => map?.remove() });
@@ -307,7 +312,7 @@ export function openAddSpot(store, hostName, publish, existing = null, { pilot =
   if (window.L) {
     map = L.map(mapEl).setView(existing ? [existing.lat, existing.lng] : VINNYTSIA_CENTER, existing ? 15 : 12);
     L.tileLayer(TILES.url, { attribution: TILES.attribution, maxZoom: 19 }).addTo(map);
-    const pinIcon = () => L.divIcon({ className: 'pin-wrap', html: `<div class="pin pin-solar"><span class="pin-icon">${iconSvg('map-pin', { size: 14 })}</span>Тут</div>`, iconSize: null });
+    const pinIcon = () => L.divIcon({ className: 'pin-wrap', html: `<div class="pin pin-solar"><span class="pin-icon">${iconSvg('map-pin', { size: 14 })}</span>${t('Тут')}</div>`, iconSize: null });
     let marker = existing ? L.marker([existing.lat, existing.lng], { icon: pinIcon() }).addTo(map) : null;
     map.on('click', (e) => {
       setPoint(e.latlng.lat, e.latlng.lng);
@@ -317,8 +322,8 @@ export function openAddSpot(store, hostName, publish, existing = null, { pilot =
     setTimeout(() => map.invalidateSize(), 50);
   } else {
     mapEl.replaceChildren(h('div', { class: 'map-fallback' },
-      h('b', {}, 'Карта недоступна'),
-      h('button', { type: 'button', class: 'btn btn-secondary btn-sm', onclick: () => setPoint(...VINNYTSIA_CENTER) }, 'Поставити в центр Вінниці')));
+      h('b', {}, t('Карта недоступна')),
+      h('button', { type: 'button', class: 'btn btn-secondary btn-sm', onclick: () => setPoint(...VINNYTSIA_CENTER) }, t('Поставити в центр Вінниці'))));
   }
 
   function showErrors(errors) {
@@ -341,7 +346,7 @@ export function openAddSpot(store, hostName, publish, existing = null, { pilot =
     const check = validateSpotForm({ ...input, contact: { ...contact, hasPhoto: Boolean(avatarBlob || contact.avatarPath) } },
       { needContact: live });
     const errors = { ...check.errors };
-    if (live && creating && closed.length >= 7) errors.workdays = 'Залиште хоча б один робочий день';
+    if (live && creating && closed.length >= 7) errors.workdays = t('Залиште хоча б один робочий день');
     if (Object.keys(errors).length) { showErrors(errors); return; }
     showErrors({});
 
@@ -350,7 +355,7 @@ export function openAddSpot(store, hostName, publish, existing = null, { pilot =
     if (!publish) {
       store.addSpot(data);
       modal.close();
-      notify('Точку додано — її вже видно на карті гостей');
+      notify(t('Точку додано — її вже видно на карті гостей'));
       return;
     }
     const button = form.querySelector('[type=submit]');
@@ -372,7 +377,7 @@ export function openAddSpot(store, hostName, publish, existing = null, { pilot =
             contact.avatarPath = avatarPath;
             avatarBlob = null;
           } catch {
-            submitError.textContent = 'Не вдалося зберегти ваші контакти й фото. Спробуйте ще раз.';
+            submitError.textContent = t('Не вдалося зберегти ваші контакти й фото. Спробуйте ще раз.');
             submitError.hidden = false;
             return;
           }
@@ -384,12 +389,12 @@ export function openAddSpot(store, hostName, publish, existing = null, { pilot =
           await pilot.saveContactChannels(contact.channels ?? []);
           initialContact.channels = [...(contact.channels ?? [])];
           savedContact = { ...initialContact, uid: user?.uid, channels: initialContact.channels };
-        } catch { warnings.push('канали зв\'язку не збереглися — спробуйте ще раз'); }
+        } catch { warnings.push(t("канали зв'язку не збереглися — спробуйте ще раз")); }
       }
       let id;
       try { id = await publish(data); }
       catch {
-        submitError.textContent = existing ? 'Не вдалося зберегти зміни. Спробуйте ще раз.' : 'Не вдалося опублікувати точку. Спробуйте ще раз.';
+        submitError.textContent = existing ? t('Не вдалося зберегти зміни. Спробуйте ще раз.') : t('Не вдалося опублікувати точку. Спробуйте ще раз.');
         submitError.hidden = false;
         return;
       }
@@ -405,17 +410,17 @@ export function openAddSpot(store, hostName, publish, existing = null, { pilot =
             } catch { /* решта фото все одно збережеться */ }
           }
           try { if (paths.length) await pilot.setPhotos(id, paths); } catch { paths.length = 0; }
-          if (paths.length < photoFiles.length) warnings.push('не всі фото вдалося завантажити — додайте їх кнопкою «Фото»');
+          if (paths.length < photoFiles.length) warnings.push(t('не всі фото вдалося завантажити — додайте їх кнопкою «Фото»'));
         }
         if (closed.length) {
           try { await pilot.setSchedule(id, { weekdays: closed, days: [] }); }
-          catch { warnings.push('робочі дні не збереглися — налаштуйте їх кнопкою «Графік»'); }
+          catch { warnings.push(t('робочі дні не збереглися — налаштуйте їх кнопкою «Графік»')); }
         }
       }
     } finally { button.disabled = false; }
     modal.close();
-    notify(existing ? 'Зміни збережено' : 'Точку додано — її вже видно на карті гостей');
-    if (warnings.length) notify(`Точку збережено, але ${warnings.join('; ')}.`, { kind: 'error' });
+    notify(existing ? t('Зміни збережено') : t('Точку додано — її вже видно на карті гостей'));
+    if (warnings.length) notify(t('Точку збережено, але {problems}.', { problems: warnings.join('; ') }), { kind: 'error' });
   }
   if (existing) coordsNote.replaceChildren(withIcon('map-pin', `${input.lat}, ${input.lng}`, { size: 14 }));
 }
@@ -440,44 +445,44 @@ export async function openSchedule(spot, pilot) {
   const weekdays = new Set(spot.closedWeekdays ?? []);
   let daysOff = new Set();
   const error = h('p', { class: 'field-error form-error', role: 'alert', hidden: true });
-  const body = h('div', { class: 'wizard-body' }, h('p', { class: 'muted' }, 'Завантажуємо вихідні…'));
+  const body = h('div', { class: 'wizard-body' }, h('p', { class: 'muted' }, t('Завантажуємо вихідні…')));
   const modal = openModal(h('div', { class: 'wizard' },
-    h('p', { class: 'eyebrow' }, spot.title), h('h2', {}, 'Графік роботи'), body), { className: 'modal-wide' });
+    h('p', { class: 'eyebrow' }, t(spot.title)), h('h2', {}, t('Графік роботи')), body), { className: 'modal-wide' });
   try {
     daysOff = new Set((await pilot.listDaysOff(spot.id)).filter((d) => d >= today));
   } catch {
-    body.replaceChildren(h('p', { class: 'field-error' }, 'Не вдалося завантажити вихідні. Закрийте вікно й спробуйте ще раз.'));
+    body.replaceChildren(h('p', { class: 'field-error' }, t('Не вдалося завантажити вихідні. Закрийте вікно й спробуйте ще раз.')));
     return;
   }
   const draw = () => body.replaceChildren(
-    h('p', { class: 'muted' }, `Години роботи: ${spot.schedule.from}–${spot.schedule.to} (змінюються в «Редагувати»).`),
-    h('div', { class: 'field' }, h('span', { class: 'field-label' }, 'Неробочі дні тижня'),
+    h('p', { class: 'muted' }, t('Години роботи: {from}–{to} (змінюються в «Редагувати»).', { from: spot.schedule.from, to: spot.schedule.to })),
+    h('div', { class: 'field' }, h('span', { class: 'field-label' }, t('Неробочі дні тижня')),
       h('div', { class: 'chips' }, WEEKDAY_NAMES.map((name, i) => {
         const wd = i + 1;
         return h('button', { type: 'button', class: `chip${weekdays.has(wd) ? ' active' : ''}`, 'aria-pressed': String(weekdays.has(wd)),
           disabled: !weekdays.has(wd) && weekdays.size >= 6,
-          onclick: () => { weekdays.has(wd) ? weekdays.delete(wd) : weekdays.add(wd); draw(); } }, name);
+          onclick: () => { weekdays.has(wd) ? weekdays.delete(wd) : weekdays.add(wd); draw(); } }, t(name));
       }))),
-    h('div', { class: 'field' }, h('span', { class: 'field-label' }, 'Вихідні дати (60 днів)'),
+    h('div', { class: 'field' }, h('span', { class: 'field-label' }, t('Вихідні дати (60 днів)')),
       h('div', { class: 'day-strip day-strip-wrap' }, days.map((d) => {
         const off = daysOff.has(d);
         const closed = weekdays.has(isoWeekday(d));
         return h('button', { type: 'button', class: `day-cell${off ? ' active' : ''}${closed ? ' day-closed' : ''}`,
-          'aria-pressed': String(off), title: closed ? 'Неробочий день тижня' : '',
+          'aria-pressed': String(off), title: closed ? t('Неробочий день тижня') : '',
           onclick: () => { off ? daysOff.delete(d) : daysOff.add(d); draw(); } },
-          h('span', { class: 'day-wd' }, WEEKDAY_NAMES[isoWeekday(d) - 1]),
+          h('span', { class: 'day-wd' }, t(WEEKDAY_NAMES[isoWeekday(d) - 1])),
           h('b', {}, String(Number(d.slice(8, 10)))),
-          h('span', { class: 'day-state' }, off ? 'Вихідний' : ''));
+          h('span', { class: 'day-state' }, off ? t('Вихідний') : ''));
       }))),
     error,
     h('div', { class: 'wizard-actions' },
-      h('button', { type: 'button', class: 'btn btn-ghost', onclick: () => modal.close() }, 'Скасувати'),
+      h('button', { type: 'button', class: 'btn btn-ghost', onclick: () => modal.close() }, t('Скасувати')),
       h('button', { type: 'button', class: 'btn btn-primary btn-lg', async onclick(e) {
         const ok = await busy(e.currentTarget, error,
           () => pilot.setSchedule(spot.id, { weekdays: [...weekdays].sort(), days: [...daysOff].sort() }),
-          'Не вдалося зберегти графік. Спробуйте ще раз.');
-        if (ok) { modal.close(); notify('Графік збережено'); }
-      } }, 'Зберегти')));
+          t('Не вдалося зберегти графік. Спробуйте ще раз.'));
+        if (ok) { modal.close(); notify(t('Графік збережено')); }
+      } }, t('Зберегти'))));
   draw();
 }
 
@@ -488,7 +493,7 @@ export function openPhotos(spot, pilot) {
   const error = h('p', { class: 'field-error form-error', role: 'alert', hidden: true });
   const body = h('div', { class: 'wizard-body' });
   const modal = openModal(h('div', { class: 'wizard' },
-    h('p', { class: 'eyebrow' }, spot.title), h('h2', {}, 'Фото точки'), body), { className: 'modal-wide' });
+    h('p', { class: 'eyebrow' }, t(spot.title)), h('h2', {}, t('Фото точки')), body), { className: 'modal-wide' });
   const fail = (text) => { error.textContent = text; error.hidden = false; };
   // Одна операція за раз: паралельні збереження перезаписували б список фото одне одного.
   let loading = false;
@@ -516,15 +521,15 @@ export function openPhotos(spot, pilot) {
       for (const file of ok) {
         try {
           const blob = await resizeImage(file);
-          if (blob.size > PHOTO_LIMITS.bytes) { messages.push(`«${file.name}»: навіть після стискання більше 2 МБ.`); continue; }
+          if (blob.size > PHOTO_LIMITS.bytes) { messages.push(t('«{name}»: навіть після стискання більше 2 МБ.', { name: file.name })); continue; }
           uploaded.push({ path: await pilot.uploadPhoto(spot, blob, blob.type), url: URL.createObjectURL(blob) });
-        } catch { messages.push(`«${file.name}»: не вдалося завантажити.`); }
+        } catch { messages.push(t('«{name}»: не вдалося завантажити.', { name: file.name })); }
       }
       if (uploaded.length) {
         try { await save([...paths, ...uploaded.map((u) => u.path)], [...urls, ...uploaded.map((u) => u.url)]); }
         catch {
           for (const u of uploaded) await pilot.removePhoto(u.path).catch(() => {});
-          messages.push('Не вдалося зберегти фото. Спробуйте ще раз.');
+          messages.push(t('Не вдалося зберегти фото. Спробуйте ще раз.'));
         }
       }
       if (messages.length) queueMicrotask(() => fail(messages.join(' ')));
@@ -532,26 +537,26 @@ export function openPhotos(spot, pilot) {
 
   function draw() {
     body.replaceChildren(
-      h('p', { class: 'muted' }, `JPEG, PNG або WebP, до ${PHOTO_LIMITS.max} фото. Перше фото — обкладинка на карті.`),
+      h('p', { class: 'muted' }, t('JPEG, PNG або WebP, до {max} фото. Перше фото — обкладинка на карті.', { max: PHOTO_LIMITS.max })),
       h('div', { class: 'photo-grid' }, urls.map((url, i) => h('figure', { class: 'photo-item' },
-        h('img', { src: url, alt: `Фото ${i + 1}` }),
-        i === 0 ? h('span', { class: 'badge badge-info' }, 'Обкладинка') : h('button', { type: 'button', class: 'btn btn-ghost btn-sm',
+        h('img', { src: url, alt: t('Фото {n}', { n: i + 1 }) }),
+        i === 0 ? h('span', { class: 'badge badge-info' }, t('Обкладинка')) : h('button', { type: 'button', class: 'btn btn-ghost btn-sm',
           disabled: loading, onclick: () => exclusive(async () => {
             const order = [i, ...paths.keys()].filter((x, k, arr) => arr.indexOf(x) === k);
             try { await save(order.map((k) => paths[k]), order.map((k) => urls[k])); }
-            catch { queueMicrotask(() => fail('Не вдалося змінити обкладинку.')); }
-          }) }, 'Зробити обкладинкою'),
+            catch { queueMicrotask(() => fail(t('Не вдалося змінити обкладинку.'))); }
+          }) }, t('Зробити обкладинкою')),
         h('button', { type: 'button', class: 'btn btn-danger-ghost btn-sm', disabled: loading, onclick: () => exclusive(async () => {
           try { await save(paths.filter((_, k) => k !== i), urls.filter((_, k) => k !== i), [paths[i]]); }
-          catch { queueMicrotask(() => fail('Не вдалося видалити фото.')); }
-        }) }, 'Видалити')))),
-      loading ? h('p', { class: 'muted' }, 'Зачекайте…') : '',
+          catch { queueMicrotask(() => fail(t('Не вдалося видалити фото.'))); }
+        }) }, t('Видалити'))))),
+      loading ? h('p', { class: 'muted' }, t('Зачекайте…')) : '',
       error,
       fileInput,
       h('div', { class: 'wizard-actions' },
-        h('button', { type: 'button', class: 'btn btn-ghost', onclick: () => modal.close() }, 'Готово'),
+        h('button', { type: 'button', class: 'btn btn-ghost', onclick: () => modal.close() }, t('Готово')),
         h('button', { type: 'button', class: 'btn btn-primary', disabled: loading || paths.length >= PHOTO_LIMITS.max,
-          onclick: () => fileInput.click() }, '+ Додати фото')));
+          onclick: () => fileInput.click() }, `+ ${t('Додати фото')}`)));
   }
   draw();
 }
@@ -559,7 +564,7 @@ export function openPhotos(spot, pilot) {
 // Карта точок господаря. Створюється один раз і лише переставляється при перемальовуванні сторінки,
 // щоб опитування бронювань кожні 20 с не перезавантажувало тайли.
 function createSpotsMap() {
-  const el = h('div', { class: 'host-map card', role: 'region', 'aria-label': 'Мої точки на карті' });
+  const el = h('div', { class: 'host-map card', role: 'region', 'aria-label': t('Мої точки на карті') });
   let map = null;
   let layer = null;
   let lastKey = '';
@@ -567,7 +572,7 @@ function createSpotsMap() {
     el,
     update(spots) {
       if (!window.L) {
-        el.replaceChildren(h('div', { class: 'map-fallback' }, h('b', {}, 'Карта недоступна — перевірте інтернет')));
+        el.replaceChildren(h('div', { class: 'map-fallback' }, h('b', {}, t('Карта недоступна — перевірте інтернет'))));
         return;
       }
       if (!map) {
@@ -597,14 +602,14 @@ export function render(_params, root, store, session, _history, pilot) {
   function update() {
     const { status } = session.getState();
     if (status === 'loading') {
-      root.replaceChildren(h('div', { class: 'container gate muted' }, 'Завантаження…'));
+      root.replaceChildren(h('div', { class: 'container gate muted' }, t('Завантаження…')));
       return;
     }
     if (status !== 'signedIn' && status !== 'demo') {
       root.replaceChildren(signInPrompt({
-        title: 'Кабінет господаря доступний після входу',
-        text: 'Увійдіть, щоб додавати свої розетки й бачити бронювання гостей.',
-        reason: 'Увійдіть, щоб відкрити кабінет господаря',
+        title: t('Кабінет господаря доступний після входу'),
+        text: t('Увійдіть, щоб додавати свої розетки й бачити бронювання гостей.'),
+        reason: t('Увійдіть, щоб відкрити кабінет господаря'),
       }, session));
       return;
     }
@@ -625,60 +630,60 @@ export function render(_params, root, store, session, _history, pilot) {
           h('a', { class: 'own-card-photo', href: `#/spot/${spot.id}`, tabindex: '-1', 'aria-hidden': 'true' },
             h('img', { src: spotCover(spot), alt: '' })),
           h('div', { class: 'own-card-body' },
-            h('span', { class: 'own-card-chip' }, withIcon(SOURCES[spot.source].icon, SOURCES[spot.source].label, { size: 14 })),
-            h('a', { class: 'own-card-title', href: `#/spot/${spot.id}` }, spot.title),
-            h('span', { class: 'own-card-meta' }, `${spot.district} · ${formatUAH(spot.pricePerKwh)} / кВт·год · `,
+            h('span', { class: 'own-card-chip' }, withIcon(SOURCES[spot.source].icon, t(SOURCES[spot.source].label), { size: 14 })),
+            h('a', { class: 'own-card-title', href: `#/spot/${spot.id}` }, t(spot.title)),
+            h('span', { class: 'own-card-meta' }, `${t(spot.district)} · ${formatUAH(spot.pricePerKwh)} / ${t('кВт·год')} · `,
               stars(spotRating(spot), spot.reviews.length)),
-            h('p', { class: 'own-card-desc' }, spot.details?.description || spot.details?.terms || 'Опис з\'явиться, коли ви додасте його в «Редагувати».'),
+            h('p', { class: 'own-card-desc' }, spot.details?.description || spot.details?.terms || t("Опис з'явиться, коли ви додасте його в «Редагувати».")),
             spot.hiddenAt && hiddenNotice(spot, pilot),
-            spot.paused && h('span', { class: 'badge badge-warn' }, 'На паузі — гості не бачать точку'),
+            spot.paused && h('span', { class: 'badge badge-warn' }, t('На паузі — гості не бачать точку')),
             h('div', { class: 'own-card-tools' },
-              h('button', { type: 'button', class: 'link-action', onclick: () => openSchedule(spot, pilot) }, 'Графік'),
-              h('button', { type: 'button', class: 'link-action', onclick: () => openPhotos(spot, pilot) }, 'Фото'),
-              h('button', { type: 'button', class: 'link-action link-danger', 'aria-label': `Видалити точку ${spot.title}`,
+              h('button', { type: 'button', class: 'link-action', onclick: () => openSchedule(spot, pilot) }, t('Графік')),
+              h('button', { type: 'button', class: 'link-action', onclick: () => openPhotos(spot, pilot) }, t('Фото')),
+              h('button', { type: 'button', class: 'link-action link-danger', 'aria-label': t('Видалити точку {title}', { title: spot.title }),
                 async onclick(e) {
-                  if (!window.confirm(`Прибрати «${spot.title}» з карти? Активні бронювання буде скасовано.`)) return;
+                  if (!window.confirm(t('Прибрати «{title}» з карти? Активні бронювання буде скасовано.', { title: spot.title }))) return;
                   const button = e.currentTarget;
                   button.disabled = true;
-                  try { await pilot.archive(spot.id); notify('Точку прибрано з карти'); }
-                  catch { notify('Не вдалося видалити точку. Спробуйте ще раз.', { kind: 'error' }); }
+                  try { await pilot.archive(spot.id); notify(t('Точку прибрано з карти')); }
+                  catch { notify(t('Не вдалося видалити точку. Спробуйте ще раз.'), { kind: 'error' }); }
                   finally { button.disabled = false; }
-                } }, 'Видалити')),
+                } }, t('Видалити'))),
             h('div', { class: 'own-card-foot' },
               h('button', { type: 'button', class: 'link-action own-card-pause', async onclick(e) {
-                const ok = await busy(e.currentTarget, null, () => pilot.setPaused(spot.id, !spot.paused), 'Не вдалося змінити стан точки. Спробуйте ще раз.');
-                if (ok) notify(spot.paused ? 'Точку знову видно на карті' : 'Точку поставлено на паузу');
-              } }, spot.paused ? 'Увімкнути' : 'Призупинити'),
-              h('button', { type: 'button', class: 'icon-btn', 'aria-label': `Редагувати «${spot.title}»`, title: 'Редагувати', onclick: edit },
+                const ok = await busy(e.currentTarget, null, () => pilot.setPaused(spot.id, !spot.paused), t('Не вдалося змінити стан точки. Спробуйте ще раз.'));
+                if (ok) notify(spot.paused ? t('Точку знову видно на карті') : t('Точку поставлено на паузу'));
+              } }, spot.paused ? t('Увімкнути') : t('Призупинити')),
+              h('button', { type: 'button', class: 'icon-btn', 'aria-label': t('Редагувати «{title}»', { title: spot.title }), title: t('Редагувати'), onclick: edit },
                 icon('pencil', { size: 18 })))));
       };
       const requests = stats.pending
-        ? `${stats.pending} ${plural(stats.pending, ['запит чекає', 'запити чекають', 'запитів чекають'])} на вашу відповідь.`
-        : stats.confirmed ? 'Нових запитів немає.' : 'Бронювань ще немає.';
+        ? t('{count} {requests} на вашу відповідь.', { count: stats.pending, requests: tPlural(stats.pending, ['запит чекає', 'запити чекають', 'запитів чекають']) })
+        : stats.confirmed ? t('Нових запитів немає.') : t('Бронювань ще немає.');
       root.replaceChildren(h('div', { class: 'container host-page host-cabinet' },
-        h('h1', { class: 'host-title' }, 'Кабінет господаря'),
+        h('h1', { class: 'host-title' }, t('Кабінет господаря')),
         h('section', { class: `card requests-panel${stats.pending ? ' requests-attention' : ''}` },
-          h('h2', { class: 'panel-title' }, 'Запити гостей'),
+          h('h2', { class: 'panel-title' }, t('Запити гостей')),
           h('p', { class: 'requests-text' }, requests),
           h('p', { class: 'requests-meta' },
-            `Підтверджено: ${stats.confirmed} · На карті: ${visible} з ${own.length}`,
-            [paused && ` · ${paused} на паузі`, hidden && ` · ${hidden} приховано модератором`].filter(Boolean).join(''),
-            ` · ${rating.count ? `★ ${rating.avg.toFixed(1).replace('.', ',')}` : ratingLabel(rating.avg, rating.count, 'host')}`),
-          h('a', { class: 'btn btn-primary', href: '#/host/bookings' }, stats.pending ? 'Переглянути запити' : 'Усі бронювання')),
+            t('Підтверджено: {confirmed} · На карті: {visible} з {total}', { confirmed: stats.confirmed, visible, total: own.length }),
+            [paused && ` · ${t('{count} на паузі', { count: paused })}`, hidden && ` · ${t('{count} приховано модератором', { count: hidden })}`].filter(Boolean).join(''),
+            ` · ${rating.count ? `★ ${decimal(rating.avg.toFixed(1))}` : ratingLabel(rating.avg, rating.count, 'host')}`),
+          h('a', { class: 'btn btn-primary', href: '#/host/bookings' }, stats.pending ? t('Переглянути запити') : t('Усі бронювання'))),
         h('div', { class: 'own-head' },
-          h('h2', { class: 'own-title' }, 'Мої точки'),
+          h('h2', { class: 'own-title' }, t('Мої точки')),
           // Одна кнопка «Додати»: поки точок немає — велика в порожній картці, далі — плюс біля заголовка, як у макеті.
-          own.length > 0 && h('button', { type: 'button', class: 'icon-btn icon-btn-add', 'aria-label': 'Додати точку', title: 'Додати точку', onclick: addSpot },
+          own.length > 0 && h('button', { type: 'button', class: 'icon-btn icon-btn-add', 'aria-label': t('Додати точку'), title: t('Додати точку'), onclick: addSpot },
             icon('plus', { size: 22 }))),
         own.length
           ? h('div', { class: 'own-grid' }, own.map(ownSpotTile))
           : h('div', { class: 'card host-empty' },
             h('span', { class: 'gate-icon' }, icon('map-pin', { size: 40 })),
-            h('h2', {}, 'У вас ще немає точок'),
-            h('p', { class: 'muted' }, 'Додайте свою СЕС: потужність, акумулятор, конектор, графік і ціну. Після цього її побачать гості на карті.'),
-            h('button', { type: 'button', class: 'btn btn-primary btn-lg', onclick: addSpot }, withIcon('plus', 'Додати першу точку', { size: 20 }))),
+            h('h2', {}, t('У вас ще немає точок')),
+            h('p', { class: 'muted' }, t('Додайте свою СЕС: потужність, акумулятор, конектор, графік і ціну. Після цього її побачать гості на карті.')),
+            h('button', { type: 'button', class: 'btn btn-primary btn-lg', onclick: addSpot }, withIcon('plus', t('Додати першу точку'), { size: 20 }))),
         own.length > 0 && h('section', { class: 'host-map-section' },
-          h('h2', { class: 'own-title' }, 'Мої точки на карті'), spotsMap.el)));
+          h('h2', { class: 'own-title' }, t('Мої точки на карті')), spotsMap.el)));
       if (own.length) spotsMap.update(own);
       return;
     }
@@ -694,36 +699,36 @@ export function render(_params, root, store, session, _history, pilot) {
     root.replaceChildren(h('div', { class: `container host-page${enter ? ' host-enter' : ''}` },
       h('div', { class: 'host-head' },
         h('div', {},
-          h('h1', {}, `Вітаємо, ${signedIn ? session.currentName() : host.vocative ?? host.name}!`),
-          h('p', { class: 'lead' }, 'Ваша сонячна станція заробляє, поки ви займаєтесь своїми справами.')),
-        h('button', { type: 'button', class: 'btn btn-primary btn-lg', onclick: addSpot }, withIcon('plus', 'Додати розетку', { size: 20 }))),
+          h('h1', {}, t('Вітаємо, {name}!', { name: signedIn ? session.currentName() : (getLang() === 'en' ? t(host.name) : host.vocative ?? host.name) })),
+          h('p', { class: 'lead' }, t('Ваша сонячна станція заробляє, поки ви займаєтесь своїми справами.'))),
+        h('button', { type: 'button', class: 'btn btn-primary btn-lg', onclick: addSpot }, withIcon('plus', t('Додати розетку'), { size: 20 }))),
       signedIn && h('p', { class: 'demo-note' },
-        withIcon('flask', 'Демо-кабінет: статистика — приклад господаря Олега з Вишеньки. Розетки, які ви додасте, з\'являться тут.')),
+        withIcon('flask', t("Демо-кабінет: статистика — приклад господаря Олега з Вишеньки. Розетки, які ви додасте, з'являться тут."))),
 
       h('div', { class: 'stats' },
-        tile(`Заробіток за ${MONTH_NAMES[now.getMonth()]}`, formatUAH(s.monthEarned), 'після комісії сервісу'),
-        tile('Зарядок', String(s.charges), `${s.spots.length} ${plural(s.spots.length, ['точка', 'точки', 'точок'])} на карті`),
-        tile('Рейтинг', `★ ${String(s.rating).replace('.', ',')}`, 'середній по відгуках'),
+        tile(t('Заробіток за {month}', { month: t(MONTH_NAMES[now.getMonth()]) }), formatUAH(s.monthEarned), 'після комісії сервісу'),
+        tile('Зарядок', String(s.charges), t('{count} {spots} на карті', { count: s.spots.length, spots: tPlural(s.spots.length, ['точка', 'точки', 'точок']) })),
+        tile('Рейтинг', `★ ${decimal(s.rating)}`, 'середній по відгуках'),
         tile('Продано енергії', formatKwh(s.kwhSold), 'замість віддати мережі задарма')),
 
       h('div', { class: 'host-grid' },
         h('section', { class: 'card panel' },
-          h('h2', { class: 'panel-title' }, 'Заробіток за пів року'),
+          h('h2', { class: 'panel-title' }, t('Заробіток за пів року')),
           chart(s.months),
           h('div', { class: 'payback' },
-            h('div', { class: 'payback-head' }, withIcon('sun', 'Окупність СЕС'), h('b', {}, `${String(s.paybackPct).replace('.', ',')}%`)),
+            h('div', { class: 'payback-head' }, withIcon('sun', t('Окупність СЕС')), h('b', {}, `${decimal(s.paybackPct)}%`)),
             h('div', { class: 'progress' }, h('div', { class: 'progress-fill', style: { width: `${Math.min(100, s.paybackPct)}%` } })),
-            h('span', { class: 'hint' }, `з ${formatUAH(host.sesCost)} вкладених у станцію`))),
+            h('span', { class: 'hint' }, t('з {amount} вкладених у станцію', { amount: formatUAH(host.sesCost) })))),
         h('section', { class: 'card panel' },
-          h('h2', { class: 'panel-title' }, 'Бронювання',
-            pending > 0 && h('span', { class: 'badge badge-warn' }, `${pending} ${plural(pending, ['новий запит', 'нові запити', 'нових запитів'])}`)),
+          h('h2', { class: 'panel-title' }, t('Бронювання'),
+            pending > 0 && h('span', { class: 'badge badge-warn' }, `${pending} ${tPlural(pending, ['новий запит', 'нові запити', 'нових запитів'])}`)),
           h('ul', { class: 'bookings' }, s.bookings.map((b) => bookingRow(b, spotById[b.spotId], store))))),
 
-      h('h2', { class: 'own-title' }, 'Мої точки'),
+      h('h2', { class: 'own-title' }, t('Мої точки')),
       h('div', { class: 'own-spots' },
         s.spots.map(ownSpotCard),
         h('button', { type: 'button', class: 'own-spot add-card', onclick: addSpot },
-          h('span', { class: 'add-plus' }, '+'), 'Додати розетку'))));
+          h('span', { class: 'add-plus' }, '+'), t('Додати розетку')))));
   }
   update();
   const offStore = store.subscribe(update);

@@ -1,4 +1,5 @@
 // Сторінка «Політика конфіденційності» (#/privacy): відкрита без входу. Текст — js/privacy-policy.js.
+import { t } from '../i18n.js';
 import { h } from '../ui.js';
 import { SECTIONS, EDITION, STATUS, OPERATOR, isPublishable, sectionBlocks } from '../privacy-policy.js';
 
@@ -19,8 +20,8 @@ function block(b) {
 // Примітка під формами входу й реєстрації: інформує, але не вимагає «згоди з усім».
 // Нова вкладка — щоб не загубити заповнену форму чи відкрите вікно входу.
 export function privacyNote() {
-  return h('p', { class: 'privacy-note' }, 'Як WattWay обробляє ваші дані — у ',
-    h('a', { href: '#/privacy', target: '_blank', rel: 'noopener' }, 'Політиці конфіденційності'), '.');
+  return h('p', { class: 'privacy-note' }, `${t('Як WattWay обробляє ваші дані — у')} `,
+    h('a', { href: '#/privacy', target: '_blank', rel: 'noopener' }, t('Політиці конфіденційності')), '.');
 }
 
 // Згода при створенні акаунта: не відмічена заздалегідь; посилання відкривається в новій вкладці,
@@ -32,8 +33,8 @@ export function consentField({ id, checked, disabled, error, onchange }) {
       h('input', { type: 'checkbox', id, checked, disabled, required: true,
         'aria-invalid': error ? 'true' : null, 'aria-describedby': error ? errId : null,
         onchange: (e) => onchange(e.target.checked) }),
-      h('span', {}, 'Я погоджуюся з ',
-        h('a', { href: '#/privacy', target: '_blank', rel: 'noopener' }, 'Політикою конфіденційності'))),
+      h('span', {}, `${t('Я погоджуюся з')} `,
+        h('a', { href: '#/privacy', target: '_blank', rel: 'noopener' }, t('Політикою конфіденційності')))),
     error && h('span', { class: 'field-error', id: errId }, error));
 }
 

@@ -1669,3 +1669,16 @@ button, input, select, textarea { font-family: inherit; }
 }
 .range::-moz-range-thumb { width: 20px; height: 20px; border: 0; border-radius: 50%; background: var(--white); box-shadow: 0 1px 4px rgba(6, 3, 22, .3); cursor: pointer; }
 .range:focus-visible { outline-offset: 4px; }
+
+/* ---- Перемикач мови UA | EN у шапці (js/app.js langSwitch). Свій клас, бо .segmented на телефоні ховається. ---- */
+.lang-switch { display: inline-flex; background: var(--paper); border-radius: 999px; padding: 3px; flex: none; }
+.lang-option {
+  border: 0; background: none; font: inherit; font-family: var(--font-display); font-weight: 600; font-size: .8rem;
+  color: var(--text); padding: 5px 9px; border-radius: 999px; cursor: pointer; line-height: 1;
+  transition: color .2s, background-color .25s;
+}
+.lang-option:hover { color: var(--heading); }
+.lang-option.active { background: var(--indigo); color: var(--on-accent); }
+.lang-option:focus-visible { outline: 2px solid var(--indigo); outline-offset: 2px; }
+/* Телефон: шапка й так ледь влазить — лишаємо одну кнопку з іншою мовою (UA ↔ EN). */
+@media (max-width: 768px) { .lang-option { padding: 6px 8px; font-size: .75rem; } .lang-option.active { display: none; } }

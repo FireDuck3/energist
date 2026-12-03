@@ -1,6 +1,7 @@
 // Картка точки — шлях Саші, частина 2.
-import { h, stars, spotCover, formatDate, plural } from '../ui.js';
+import { h, stars, spotCover, formatDate, decimal } from '../ui.js';
 import { withIcon } from '../icons.js';
+import { t, tPlural } from '../i18n.js';
 import { hostRating, ratingLabel } from '../trust.js';
 import { openReport } from './report.js';
 import { spotRating, isLiveInBlackout, isOpenAt } from '../filters.js';
@@ -24,7 +25,7 @@ function fact(label, value) {
 function hostCardLines(card, own, session, pilot, spotId) {
   if (!card) return [];
   return [
-    card.verified && h('span', { class: 'verified-badge verified-host', title: 'WattWay перевірив особу господаря' }, '✓ Перевірений господар'),
+    card.verified && h('span', { class: 'verified-badge verified-host', title: t('WattWay перевірив особу господаря') }, `✓ ${t('Перевірений господар')}`),
     h('div', { class: 'muted' }, [hostSince(card.since), sessionsLabel(card.sessions, card.recentHours)].filter(Boolean).join(' · ')),
     hostContacts(card, {
       own,
@@ -34,14 +35,14 @@ function hostCardLines(card, own, session, pilot, spotId) {
       // Сторінка перемальовується раз на хвилину: відкриті контакти тримаємо в самій картці.
       onRevealed: (contacts) => Object.assign(card, contacts),
     }),
-    card.channels?.length ? h('div', { class: 'muted' }, `Зв'язок: ${channelLabels(card.channels).join(', ')}`) : null,
+    card.channels?.length ? h('div', { class: 'muted' }, t("Зв'язок: {channels}", { channels: channelLabels(card.channels).join(', ') })) : null,
   ];
 }
 
 // Карта «Розташування». Створюється один раз і лише переставляється при перемальовуванні сторінки
 // (опитування раз на хвилину не перезавантажує тайли). Гостю — коло зони, а не точна точка.
 function createLocationMap() {
-  const el = h('div', { class: 'spot-location-map card', role: 'region', 'aria-label': 'Розташування точки на карті' });
+  const el = h('div', { class: 'spot-location-map card', role: 'region', 'aria-label': t('Розташування точки на карті') });
   let map = null;
   let layer = null;
   let lastKey = '';
@@ -49,7 +50,7 @@ function createLocationMap() {
     el,
     update(spot) {
       if (!window.L) {
-        el.replaceChildren(h('div', { class: 'map-fallback' }, h('b', {}, 'Карта недоступна — перевірте інтернет')));
+        el.replaceChildren(h('div', { class: 'map-fallback' }, h('b', {}, t('Карта недоступна — перевірте інтернет'))));
         return;
       }
       const zone = spot.pilot && !spot.exactLocation;
@@ -76,16 +77,16 @@ function locationNote(spot, own) {
   if (!spot.pilot) return null;
   if (own) {
     return h('p', { class: 'hint' }, spot.exactLocation
-      ? `Ви бачите точне місце. Гості до підтвердження бронювання бачать лише зону ~${AREA_RADIUS_M} м навколо нього.`
-      : `Гості бачать зону ~${AREA_RADIUS_M} м. Точне місце гість побачить, коли ви підтвердите його бронювання.`);
+      ? t('Ви бачите точне місце. Гості до підтвердження бронювання бачать лише зону ~{radius} м навколо нього.', { radius: AREA_RADIUS_M })
+      : t('Гості бачать зону ~{radius} м. Точне місце гість побачить, коли ви підтвердите його бронювання.', { radius: AREA_RADIUS_M }));
   }
   if (spot.exactLocation) {
     return h('div', { class: 'location-exact' },
-      h('p', { class: 'muted' }, 'Господар підтвердив ваше бронювання — показуємо точне місце.'),
-      h('a', { class: 'btn btn-secondary btn-sm', href: routeUrl(spot), target: '_blank', rel: 'noopener' }, 'Прокласти маршрут'));
+      h('p', { class: 'muted' }, t('Господар підтвердив ваше бронювання — показуємо точне місце.')),
+      h('a', { class: 'btn btn-secondary btn-sm', href: routeUrl(spot), target: '_blank', rel: 'noopener' }, t('Прокласти маршрут')));
   }
   return h('p', { class: 'hint' },
-    withIcon('lock', `Точне місце господар відкриє після підтвердження бронювання. Зараз показуємо зону ~${AREA_RADIUS_M} м, де розташована точка.`));
+    withIcon('lock', t('Точне місце господар відкриє після підтвердження бронювання. Зараз показуємо зону ~{radius} м, де розташована точка.', { radius: AREA_RADIUS_M })));
 }
 
 function renderSpot(spot, host, { blackout, spots }, store, session, userHistory, pilot, card, locationMap) {
@@ -96,90 +97,90 @@ function renderSpot(spot, host, { blackout, spots }, store, session, userHistory
   const own = spot.pilot && spot.ownerId === session.getState().user?.uid;
   const rating = spotRating(spot);
   const dark = blackout && !isLiveInBlackout(spot);
-  const book = () => session.requireAuth(() => openBooking(spot, store, { session, userHistory, pilot, now }), 'Увійдіть, щоб забронювати зарядку');
+  const book = () => session.requireAuth(() => openBooking(spot, store, { session, userHistory, pilot, now }), t('Увійдіть, щоб забронювати зарядку'));
   const here = sessionCost(EXAMPLE_KWH, spot.pricePerKwh).total;
   const commercial = EXAMPLE_KWH * COMMERCIAL_PRICE;
-  const deviceLabels = DEVICES.filter((d) => spot.devices.includes(d.id)).map((d) => d.label).join(', ');
+  const deviceLabels = DEVICES.filter((d) => spot.devices.includes(d.id)).map((d) => t(d.label)).join(', ');
 
   return h('div', { class: 'container spot-page' },
     own && spot.hiddenAt
-      ? h('a', { class: 'back-link', href: '#/host' }, '← До моїх точок')
-      : h('a', { class: 'back-link', href: '#/map' }, '← До карти'),
+      ? h('a', { class: 'back-link', href: '#/host' }, `← ${t('До моїх точок')}`)
+      : h('a', { class: 'back-link', href: '#/map' }, `← ${t('До карти')}`),
     own && spot.hiddenAt && hiddenNotice(spot, pilot),
     h('div', { class: 'spot-head' },
       h('div', {},
-        h('h1', { class: 'spot-name' }, spot.title),
-        spot.verified && h('span', { class: 'verified-badge', title: 'WattWay перевірив точку на місці' }, '✓ Перевірена точка'),
+        h('h1', { class: 'spot-name' }, t(spot.title)),
+        spot.verified && h('span', { class: 'verified-badge', title: t('WattWay перевірив точку на місці') }, `✓ ${t('Перевірена точка')}`),
         h('p', { class: 'spot-sub' },
-          spot.reviews.length || spot.reviewsUnavailable ? stars(rating, spot.reviews.length) : h('span', { class: 'new-badge' }, ratingLabel(null, 0, 'spot')), ' · ', spot.district, ' · ',
-          h('span', { class: `source-badge source-${spot.source}` }, withIcon(SOURCES[spot.source].icon, SOURCES[spot.source].label, { size: 14 }))))),
+          spot.reviews.length || spot.reviewsUnavailable ? stars(rating, spot.reviews.length) : h('span', { class: 'new-badge' }, ratingLabel(null, 0, 'spot')), ' · ', t(spot.district), ' · ',
+          h('span', { class: `source-badge source-${spot.source}` }, withIcon(SOURCES[spot.source].icon, t(SOURCES[spot.source].label), { size: 14 }))))),
     h('img', { class: 'spot-hero', src: spotCover(spot), alt: '' }),
 
     h('div', { class: 'spot-grid' },
       h('div', { class: 'spot-main' },
         h('div', { class: 'host-row' },
           card?.photo
-            ? h('img', { class: 'avatar avatar-photo', src: card.photo, alt: `Фото господаря ${hostName}` })
-            : h('span', { class: 'avatar' }, hostName[0].toUpperCase()),
+            ? h('img', { class: 'avatar avatar-photo', src: card.photo, alt: t('Фото господаря {name}', { name: t(hostName) }) })
+            : h('span', { class: 'avatar' }, t(hostName)[0].toUpperCase()),
           h('div', {},
-            h('b', {}, `Господар — ${hostName}`),
-            spot.pilot && !spot.reviewsUnavailable && h('div', { class: 'muted' }, (() => { const r = hostRating(spots, spot.ownerId); return `${ratingLabel(r.avg, r.count, 'host')}${r.count ? ' про господаря' : ''}`; })()),
+            h('b', {}, t('Господар — {name}', { name: t(hostName) })),
+            spot.pilot && !spot.reviewsUnavailable && h('div', { class: 'muted' }, (() => { const r = hostRating(spots, spot.ownerId); return `${ratingLabel(r.avg, r.count, 'host')}${r.count ? ` ${t('про господаря')}` : ''}`; })()),
             host && h('div', { class: 'muted' },
-              `${host.chargesCount} ${plural(host.chargesCount, ['зарядка', 'зарядки', 'зарядок'])} · на WattWay з ${host.sinceYear} року`),
+              t('{count} {charges} · на WattWay з {year} року', { count: host.chargesCount, charges: tPlural(host.chargesCount, ['зарядка', 'зарядки', 'зарядок']), year: host.sinceYear })),
             ...hostCardLines(card, own, session, pilot, spot.id))),
 
         h('div', { class: 'facts' },
-          fact('Джерело енергії', withIcon(SOURCES[spot.source].icon, SOURCES[spot.source].label, { size: 14 })),
-          fact('Потужність', `${String(spot.powerKw).replace('.', ',')} кВт`),
-          fact('Підключення', CONNECTORS[spot.connector]),
-          fact('Пристрої', deviceLabels),
-          fact('Графік', `щодня ${spot.schedule.from}–${spot.schedule.to}`),
-          fact('Під час блекауту', spot.pilot ? 'Уточніть у господаря' : isLiveInBlackout(spot) ? `працює ще ~${spot.blackoutHours} год` : 'не працює без світла'),
+          fact(t('Джерело енергії'), withIcon(SOURCES[spot.source].icon, t(SOURCES[spot.source].label), { size: 14 })),
+          fact(t('Потужність'), t('{power} кВт', { power: decimal(spot.powerKw) })),
+          fact(t('Підключення'), t(CONNECTORS[spot.connector])),
+          fact(t('Пристрої'), deviceLabels),
+          fact(t('Графік'), t('щодня {from}–{to}', { from: spot.schedule.from, to: spot.schedule.to })),
+          fact(t('Під час блекауту'), spot.pilot ? t('Уточніть у господаря') : isLiveInBlackout(spot) ? t('працює ще ~{hours} год', { hours: spot.blackoutHours }) : t('не працює без світла')),
           ...detailFacts(spot.details).map(([label, value]) => fact(label, value))),
-        spot.details?.description && h('div', { class: 'spot-terms' }, h('h2', { class: 'reviews-title' }, 'Про станцію'), h('p', {}, spot.details.description)),
-        spot.details?.terms && h('div', { class: 'spot-terms' }, h('h2', { class: 'reviews-title' }, 'Умови зарядки'), h('p', {}, spot.details.terms)),
+        spot.details?.description && h('div', { class: 'spot-terms' }, h('h2', { class: 'reviews-title' }, t('Про станцію')), h('p', {}, spot.details.description)),
+        spot.details?.terms && h('div', { class: 'spot-terms' }, h('h2', { class: 'reviews-title' }, t('Умови зарядки')), h('p', {}, spot.details.terms)),
         h('div', { class: 'spot-location' },
-          h('h2', { class: 'reviews-title' }, 'Розташування'),
-          h('p', { class: 'muted' }, spot.district),
+          h('h2', { class: 'reviews-title' }, t('Розташування')),
+          h('p', { class: 'muted' }, t(spot.district)),
           locationMap.el,
           locationNote(spot, own)),
 
-        h('h2', { class: 'reviews-title' }, 'Відгуки'),
-        spot.reviewsUnavailable && h('p', { role: 'status' }, 'Не вдалося завантажити відгуки. Повторна спроба відбудеться автоматично.'),
-        !spot.reviewsUnavailable && !spot.reviews.length && h('p', { class: 'muted' }, 'Відгуків ще немає. Після завершення зарядки гість може залишити відгук у чаті бронювання.'),
+        h('h2', { class: 'reviews-title' }, t('Відгуки')),
+        spot.reviewsUnavailable && h('p', { role: 'status' }, t('Не вдалося завантажити відгуки. Повторна спроба відбудеться автоматично.')),
+        !spot.reviewsUnavailable && !spot.reviews.length && h('p', { class: 'muted' }, t('Відгуків ще немає. Після завершення зарядки гість може залишити відгук у чаті бронювання.')),
         h('div', { class: 'reviews' }, spot.reviews.map((r) =>
           h('div', { class: 'review' },
             h('div', { class: 'review-head' },
-              h('span', { class: 'avatar avatar-sm' }, r.author[0]),
-              h('b', {}, r.author),
-              h('span', { class: 'review-stars', 'aria-label': `${r.stars} з 5` }, '★'.repeat(r.stars) + '☆'.repeat(5 - r.stars)),
+              h('span', { class: 'avatar avatar-sm' }, t(r.author)[0]),
+              h('b', {}, t(r.author)),
+              h('span', { class: 'review-stars', 'aria-label': t('{stars} з 5', { stars: r.stars }) }, '★'.repeat(r.stars) + '☆'.repeat(5 - r.stars)),
               h('span', { class: 'muted' }, formatDate(r.date))),
-            h('p', {}, r.text))))),
+            h('p', {}, t(r.text)))))),
 
       h('aside', { class: 'book-card card' },
-        h('div', { class: 'book-price' }, h('b', {}, formatUAH(spot.pricePerKwh)), ' / кВт·год'),
+        h('div', { class: 'book-price' }, h('b', {}, formatUAH(spot.pricePerKwh)), ` / ${t('кВт·год')}`),
         h('div', { class: 'compare' },
-          h('div', { class: 'compare-row' }, h('span', {}, `${EXAMPLE_KWH} кВт·год тут`), h('b', {}, formatUAH(here))),
-          h('div', { class: 'compare-row muted' }, h('span', {}, `на комерційній (~${COMMERCIAL_PRICE} грн)`), h('s', {}, formatUAH(commercial))),
-          h('div', { class: 'compare-save' }, `Економія ${formatUAH(commercial - here)}`)),
+          h('div', { class: 'compare-row' }, h('span', {}, t('{kwh} кВт·год тут', { kwh: EXAMPLE_KWH })), h('b', {}, formatUAH(here))),
+          h('div', { class: 'compare-row muted' }, h('span', {}, t('на комерційній (~{price} грн)', { price: COMMERCIAL_PRICE })), h('s', {}, formatUAH(commercial))),
+          h('div', { class: 'compare-save' }, t('Економія {amount}', { amount: formatUAH(commercial - here) }))),
         dark
-          ? h('div', { class: 'alert alert-dark' }, h('b', {}, withIcon('zap', 'Немає світла')), h('span', {}, 'Ця точка живиться від мережі — бронювання недоступне під час блекауту.'))
+          ? h('div', { class: 'alert alert-dark' }, h('b', {}, withIcon('zap', t('Немає світла'))), h('span', {}, t('Ця точка живиться від мережі — бронювання недоступне під час блекауту.')))
           : h('p', { class: isOpenAt(spot, now) ? 'open-now' : 'muted' },
-            isOpenAt(spot, now) ? `Відчинено до ${spot.schedule.to}` : `Зачинено · відкриється о ${spot.schedule.from}`),
+            isOpenAt(spot, now) ? t('Відчинено до {time}', { time: spot.schedule.to }) : t('Зачинено · відкриється о {time}', { time: spot.schedule.from })),
         h('button', { type: 'button', class: 'btn btn-primary btn-lg btn-block', disabled: dark || own,
-          onclick: book }, own ? 'Ваша точка' : 'Забронювати'),
+          onclick: book }, own ? t('Ваша точка') : t('Забронювати')),
         h('p', { class: 'book-note muted' }, spot.pilot
-          ? 'Запит підтверджує господар. Онлайн-оплати поки немає — про оплату домовляєтеся з господарем у чаті.'
-          : withIcon('flask', 'Демо-режим: оплата лише імітується, справжні гроші не списуються.')),
+          ? t('Запит підтверджує господар. Онлайн-оплати поки немає — про оплату домовляєтеся з господарем у чаті.')
+          : withIcon('flask', t('Демо-режим: оплата лише імітується, справжні гроші не списуються.'))),
         spot.pilot && !own && h('button', { type: 'button', class: 'btn btn-ghost btn-sm report-link',
-          onclick: () => openReport({ targetType: 'spot', targetId: spot.id, title: spot.title }, session) }, 'Повідомити про проблему'))),
+          onclick: () => openReport({ targetType: 'spot', targetId: spot.id, title: spot.title }, session) }, t('Повідомити про проблему')))),
 
     // На телефоні — закріплена над вкладками смужка замість картки бронювання.
     h('div', { class: 'book-bar' },
       h('div', { class: 'book-bar-price' },
-        h('span', {}, h('b', {}, formatUAH(spot.pricePerKwh)), ' / кВт·год'),
-        dark && h('span', { class: 'book-bar-note' }, withIcon('zap', 'Немає світла'))),
-      h('button', { type: 'button', class: 'btn btn-primary', disabled: dark || own, onclick: book }, own ? 'Ваша точка' : 'Забронювати')));
+        h('span', {}, h('b', {}, formatUAH(spot.pricePerKwh)), ` / ${t('кВт·год')}`),
+        dark && h('span', { class: 'book-bar-note' }, withIcon('zap', t('Немає світла')))),
+      h('button', { type: 'button', class: 'btn btn-primary', disabled: dark || own, onclick: book }, own ? t('Ваша точка') : t('Забронювати'))));
 }
 
 export function render({ id }, root, store, session, userHistory, pilot) {
@@ -203,7 +204,7 @@ export function render({ id }, root, store, session, userHistory, pilot) {
     const spot = found && visibleSpots([found], status).length ? found : null;
     if (!spot) {
       if ((/^[0-9a-f-]{36}$/i.test(id) && !state.pilotReady) || (found && status === 'loading')) {
-        root.replaceChildren(h('p', { class: 'container muted' }, 'Завантаження точки…'));
+        root.replaceChildren(h('p', { class: 'container muted' }, t('Завантаження точки…')));
         return;
       }
       location.replace('#/map');

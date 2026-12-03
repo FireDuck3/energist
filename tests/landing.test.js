@@ -1,6 +1,7 @@
 import { test, eq } from './runner.js';
 import { render } from '../js/views/landing.js';
 import { createStore, memoryStorage } from '../js/store.js';
+import { setLang } from '../js/i18n.js';
 
 test('головна: екран вибору — «Я роздаю енергію» і «Я шукаю енергію», без калькулятора', () => {
   const root = document.createElement('div');
@@ -50,4 +51,15 @@ test('головна: обидві кнопки вибору режиму одн
     eq([...root.querySelectorAll('.choice-btn')].map((b) => b.classList.contains('btn-primary')), [true, true]);
     eq(root.querySelectorAll('.choice-btn.btn-secondary').length, 0);
   } finally { cleanup?.(); }
+});
+
+test('головна англійською: жодного українського слова', () => {
+  setLang('en');
+  const root = document.createElement('div');
+  const cleanup = render({}, root, createStore(memoryStorage()));
+  try {
+    const text = [root.textContent, ...[...root.querySelectorAll('[title], [alt], [aria-label]')]
+      .flatMap((el) => [el.title, el.alt, el.getAttribute('aria-label')])].join(' ');
+    eq(text.match(/[а-яіїєґ]+/gi), null);
+  } finally { cleanup?.(); setLang('uk'); }
 });

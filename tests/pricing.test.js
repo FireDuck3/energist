@@ -1,4 +1,5 @@
 import { test, eq } from './runner.js';
+import { setLang } from '../js/i18n.js';
 import {
   sessionCost, savingsVsCommercial, estimateKwh, formatUAH, formatKwh, round2,
 } from '../js/pricing.js';
@@ -42,4 +43,11 @@ test('форматування', () => {
   eq(formatUAH(2987.7), `2${NB}987,70${NB}грн`);
   eq(formatKwh(7.2), `7,2${NB}кВт·год`);
   eq(formatKwh(40), `40${NB}кВт·год`);
+});
+
+test('formatUAH і formatKwh англійською', () => {
+  setLang('en');
+  try {
+    eq([formatUAH(360), formatUAH(2987.7), formatKwh(7.2)], [`360${NB}UAH`, `2,987.70${NB}UAH`, `7.2${NB}kWh`]);
+  } finally { setLang('uk'); }
 });

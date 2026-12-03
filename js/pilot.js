@@ -1,4 +1,5 @@
 import { h } from './ui.js';
+import { t } from './i18n.js';
 import { detailsToColumns, DETAIL_COLUMNS, FORM_COLUMNS, anyFilled } from './host-profile.js';
 import { notifications as bellList, notify } from './notifications.js';
 import { photoPath } from './photos.js';
@@ -98,8 +99,8 @@ export function createPilot(session, store, { notifications = bellList } = {}) {
       else await session.service.respondPilotBooking(id, status);
     } catch {
       notify(status === 'completed'
-        ? 'Завершення доступне після закінчення підтвердженого часу бронювання.'
-        : 'Не вдалося змінити статус. Оновіть список і спробуйте ще раз.', { kind: 'error' });
+        ? t('Завершення доступне після закінчення підтвердженого часу бронювання.')
+        : t('Не вдалося змінити статус. Оновіть список і спробуйте ще раз.'), { kind: 'error' });
     }
     await refresh();
   }
@@ -206,22 +207,22 @@ export function createPilot(session, store, { notifications = bellList } = {}) {
       const unread = totalUnread(rows);
       const now = new Date();
       return h('section', { class: 'card panel' },
-        h('h2', { class: 'panel-title' }, 'Мої чати', unread > 0 && h('span', { class: 'badge badge-warn' }, `${unreadLabel(unread)} непрочитаних`)),
-        h('p', { class: 'muted' }, 'Розмови з господарями та гостями. Кожне бронювання має окремий чат.'),
-        h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onclick: refresh }, 'Оновити'),
-        error && h('p', { role: 'alert' }, 'Не вдалося завантажити чати. Спробуйте оновити.'),
-        !error && !rows.length && h('p', {}, 'Чат з’явиться після запиту на бронювання.', ' ',
-          h('a', { href: '#/map' }, 'Знайти точку')),
+        h('h2', { class: 'panel-title' }, t('Мої чати'), unread > 0 && h('span', { class: 'badge badge-warn' }, t('{count} непрочитаних', { count: unreadLabel(unread) }))),
+        h('p', { class: 'muted' }, t('Розмови з господарями та гостями. Кожне бронювання має окремий чат.')),
+        h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onclick: refresh }, t('Оновити')),
+        error && h('p', { role: 'alert' }, t('Не вдалося завантажити чати. Спробуйте оновити.')),
+        !error && !rows.length && h('p', {}, t('Чат з’явиться після запиту на бронювання.'), ' ',
+          h('a', { href: '#/map' }, t('Знайти точку'))),
         h('ul', { class: 'bookings' }, rows.map(b => h('li', { class: `booking${b.unread_count ? ' chat-unread' : ''}` },
           h('div', { class: 'booking-main' },
-            h('b', {}, b.counterpart_name || 'Учасник бронювання',
-              b.unread_count > 0 && h('span', { class: 'unread-badge', 'aria-label': `${b.unread_count} непрочитаних` }, unreadLabel(b.unread_count))),
+            h('b', {}, b.counterpart_name || t('Учасник бронювання'),
+              b.unread_count > 0 && h('span', { class: 'unread-badge', 'aria-label': t('{count} непрочитаних', { count: b.unread_count }) }, unreadLabel(b.unread_count))),
             b.last_message_at && h('small', { class: 'muted' },
-              `${b.last_message_mine ? 'Ви' : 'Останнє повідомлення'} · ${formatLastMessage(b.last_message_at, now)}`),
-            h('span', {}, byId.get(b.spot_id)?.title || 'Точка зарядки'),
-            h('small', {}, b.slot.replace(/["\[\]()]/g, '').replaceAll('T', ' ').split(',').map(s => s.slice(0, 16)).join(' — ') + ' (Київ)')),
+              `${b.last_message_mine ? t('Ви') : t('Останнє повідомлення')} · ${formatLastMessage(b.last_message_at, now)}`),
+            h('span', {}, t(byId.get(b.spot_id)?.title || 'Точка зарядки')),
+            h('small', {}, b.slot.replace(/["\[\]()]/g, '').replaceAll('T', ' ').split(',').map(s => s.slice(0, 16)).join(' — ') + ` (${t('Київ')})`)),
           h('a', { class: 'btn btn-primary btn-sm', href: `#/chats/${b.id}` },
-            b.status === 'completed' ? 'Відкрити чат і відгуки' : 'Відкрити чат')))));
+            b.status === 'completed' ? t('Відкрити чат і відгуки') : t('Відкрити чат'))))));
     },
     panel(host = false) {
       const names = { pending: 'Очікує підтвердження', confirmed: 'Підтверджено', declined: 'Відхилено', cancelled: 'Скасовано', completed: 'Завершено' };
@@ -230,20 +231,20 @@ export function createPilot(session, store, { notifications = bellList } = {}) {
       const button = (b, status, label) => h('button', {
         type: 'button', class: 'btn btn-secondary btn-sm',
         async onclick(e) { e.currentTarget.disabled = true; await change(b.id, status); },
-      }, label);
+      }, t(label));
       return h('section', { class: 'card panel' },
-        h('h2', { class: 'panel-title' }, host ? 'Запити гостей' : 'Мої бронювання'),
-        h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onclick: refresh }, 'Оновити'),
-        error && h('p', { role: 'alert' }, 'Не вдалося завантажити бронювання. Спробуйте оновити.'),
-        !error && !rows.length && h('p', { class: 'muted' }, 'Бронювань ще немає.'),
+        h('h2', { class: 'panel-title' }, host ? t('Запити гостей') : t('Мої бронювання')),
+        h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onclick: refresh }, t('Оновити')),
+        error && h('p', { role: 'alert' }, t('Не вдалося завантажити бронювання. Спробуйте оновити.')),
+        !error && !rows.length && h('p', { class: 'muted' }, t('Бронювань ще немає.')),
         h('ul', { class: 'bookings' }, rows.map(b => h('li', { class: 'booking' },
           h('div', { class: 'booking-main' },
-            h('a', { href: '#/spot/' + b.spot_id }, byId.get(b.spot_id)?.title ?? 'Точка зарядки'),
-            h('span', {}, host ? 'Гість — ' : 'Господар — ', b.counterpart_name || 'Нік не вказано'),
-            h('span', {}, b.slot.replace(/["\[\]()]/g, '').replaceAll('T', ' ').split(',').map(s => s.slice(0, 16)).join(' — ') + ' (Київ)'),
-            h('b', {}, names[b.status])),
+            h('a', { href: '#/spot/' + b.spot_id }, t(byId.get(b.spot_id)?.title ?? 'Точка зарядки')),
+            h('span', {}, `${host ? t('Гість') : t('Господар')} — `, b.counterpart_name || t('Нік не вказано')),
+            h('span', {}, b.slot.replace(/["\[\]()]/g, '').replaceAll('T', ' ').split(',').map(s => s.slice(0, 16)).join(' — ') + ` (${t('Київ')})`),
+            h('b', {}, t(names[b.status]))),
           h('div', { class: 'booking-actions' },
-            h('a', { class: 'btn btn-secondary btn-sm', href: `#/chats/${b.id}` }, b.status === 'completed' ? 'Чат і відгук' : 'Чат'),
+            h('a', { class: 'btn btn-secondary btn-sm', href: `#/chats/${b.id}` }, b.status === 'completed' ? t('Чат і відгук') : t('Чат')),
             b.status === 'confirmed' && button(b, 'completed', 'Завершити співпрацю'),
             host && b.status === 'pending' && button(b, 'confirmed', 'Підтвердити'),
             host && b.status === 'pending' && button(b, 'declined', 'Відхилити'),

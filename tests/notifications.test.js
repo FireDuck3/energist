@@ -2,6 +2,7 @@ import { test, eq } from './runner.js';
 import { createNotifications } from '../js/notifications.js';
 import { createBell, timeAgo } from '../js/views/bell.js';
 import { createPilot } from '../js/pilot.js';
+import { setLang } from '../js/i18n.js';
 
 test('сповіщення: новіші першими, лічильник непрочитаних, прочитати й очистити', () => {
   const n = createNotifications();
@@ -152,4 +153,19 @@ test('бронювання: серверні сповіщення йдуть у 
   eq(marked, [7]);
   session.signOut();
   eq(texts(), ['Профіль збережено']);
+});
+
+test('дзвіночок англійською: redraw перекладає підписи, timeAgo — теж', () => {
+  const n = createNotifications();
+  const bell = createBell(n);
+  document.body.append(bell.el);
+  setLang('en');
+  try {
+    bell.redraw();
+    bell.setOpen(true);
+    const at = new Date(2026, 10, 13, 9, 0);
+    eq([bell.el.querySelector('.bell-button').getAttribute('aria-label'), bell.el.querySelector('.bell-head b').textContent,
+      bell.el.querySelector('.bell-empty').textContent, timeAgo(at, new Date(2026, 10, 13, 9, 0, 30)), timeAgo(at, new Date(2026, 10, 13, 9, 17))],
+    ['Notifications', 'Notifications', 'No notifications', 'just now', '17 min ago']);
+  } finally { setLang('uk'); bell.destroy(); }
 });
