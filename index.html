@@ -24,7 +24,18 @@
 <body>
   <header id="site-header" class="site-header"></header>
   <main id="app"></main>
-  <footer id="site-footer" class="site-footer"></footer>
+  <footer id="site-footer" class="site-footer">
+    <!-- Запасний вміст до запуску JS; js/app.js renderFooter малює те саме мовою інтерфейсу. -->
+    <div class="container footer-inner">
+      <span>WattWay · Вінниця, 2026</span>
+      <a class="footer-link" href="#/privacy">Політика конфіденційності</a>
+      <section class="footer-support" aria-labelledby="footer-support-title">
+        <h2 id="footer-support-title">Підтримка</h2>
+        <a class="footer-link" href="mailto:wattway.support@gmail.com">wattway.support@gmail.com</a>
+        <a class="footer-link" href="https://t.me/Artem_0_UA">Telegram @Artem_0_UA</a>
+      </section>
+    </div>
+  </footer>
   <script src="vendor/leaflet/leaflet.js"></script>
   <script src="vendor/markercluster/leaflet.markercluster.js"></script>
   <script type="module" src="js/app.js"></script>
