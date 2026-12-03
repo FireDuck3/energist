@@ -174,6 +174,6 @@ export function createSession(loadService, { timeoutMs = 8000, retryMs = 1000 } 
         listeners.add(check);
       });
     },
-    currentName: () => state.profile?.name ?? DEMO_GUEST_NAME,
+    currentName: () => state.profile?.name ?? t(DEMO_GUEST_NAME),
   };
 }

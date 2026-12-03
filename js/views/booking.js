@@ -101,7 +101,7 @@ export function openBooking(spot, store, { now = new Date(), session, userHistor
     const entering = step !== shownStep;
     shownStep = step;
     modal.setContent(h('div', { class: `wizard${entering ? ' wizard-enter' : ''}` },
-      h('p', { class: 'eyebrow' }, spot.title),
+      h('p', { class: 'eyebrow' }, t(spot.title)),
       !spot.pilot && progress(step),
       content));
   }
@@ -130,7 +130,7 @@ export function openBooking(spot, store, { now = new Date(), session, userHistor
       h('h2', {}, t('Коли заряджаємось?')),
       h('div', { class: 'field' }, h('span', { class: 'field-label' }, t('Пристрій')),
         h('div', { class: 'chips' }, DEVICES.filter((d) => spot.devices.includes(d.id)).map((d) =>
-          choice(d.label, sel.device === d.id, () => { sel.device = d.id; stepTime(); })))),
+          choice(t(d.label), sel.device === d.id, () => { sel.device = d.id; stepTime(); })))),
       spot.pilot && h('div', { class: 'field' }, h('span', { class: 'field-label' }, t('День')), dayStrip()),
       !spot.pilot && h('div', { class: 'field' }, h('span', { class: 'field-label' }, t('День')),
         h('div', { class: 'chips' },

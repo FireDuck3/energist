@@ -77,7 +77,7 @@ function ownSpotCard(spot) {
   return h('a', { class: 'own-spot card', href: `#/spot/${spot.id}` },
     h('img', { src: spotCover(spot), alt: '' }),
     h('div', { class: 'own-spot-body' },
-      h('span', { class: `source-badge source-${spot.source}` }, withIcon(SOURCES[spot.source].icon, SOURCES[spot.source].label, { size: 14 })),
+      h('span', { class: `source-badge source-${spot.source}` }, withIcon(SOURCES[spot.source].icon, t(SOURCES[spot.source].label), { size: 14 })),
       h('b', {}, t(spot.title)),
       h('span', { class: 'muted' }, `${formatUAH(spot.pricePerKwh)} / ${t('кВт·год')} · `, stars(spotRating(spot), spot.reviews.length))));
 }
@@ -630,7 +630,7 @@ export function render(_params, root, store, session, _history, pilot) {
           h('a', { class: 'own-card-photo', href: `#/spot/${spot.id}`, tabindex: '-1', 'aria-hidden': 'true' },
             h('img', { src: spotCover(spot), alt: '' })),
           h('div', { class: 'own-card-body' },
-            h('span', { class: 'own-card-chip' }, withIcon(SOURCES[spot.source].icon, SOURCES[spot.source].label, { size: 14 })),
+            h('span', { class: 'own-card-chip' }, withIcon(SOURCES[spot.source].icon, t(SOURCES[spot.source].label), { size: 14 })),
             h('a', { class: 'own-card-title', href: `#/spot/${spot.id}` }, t(spot.title)),
             h('span', { class: 'own-card-meta' }, `${t(spot.district)} · ${formatUAH(spot.pricePerKwh)} / ${t('кВт·год')} · `,
               stars(spotRating(spot), spot.reviews.length)),

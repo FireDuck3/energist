@@ -1,5 +1,6 @@
 import { test, eq } from './runner.js';
 import { createSession, validateProfile, authErrorMessage } from '../js/auth.js';
+import { setLang } from '../js/i18n.js';
 
 const user = { uid: 'u1', email: 'a@b.ua', name: 'Ірина', photoURL: null, provider: 'google', emailVerified: true };
 const tick = () => new Promise((r) => setTimeout(r, 0));
@@ -236,4 +237,12 @@ test('authErrorMessage: слабкий пароль — та сама довжи
   eq(/8 символів/.test(authErrorMessage('auth/weak-password')), true);
   eq(validateCredentials({ email: 'a@b.ua', password: '1234567', firstName: 'А', lastName: 'Б' }, { signup: true }).ok, false);
   eq(validateCredentials({ email: 'a@b.ua', password: '12345678', firstName: 'А', lastName: 'Б' }, { signup: true }).ok, true);
+});
+
+test('демо-ім\'я англійською — Sasha', async () => {
+  const s = createSession(async () => null);
+  await s.ready;
+  s.enterDemo();
+  setLang('en');
+  try { eq(s.currentName(), 'Sasha'); } finally { setLang('uk'); }
 });
