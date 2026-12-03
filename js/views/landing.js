@@ -3,6 +3,7 @@
 import { h, revealOnScroll } from '../ui.js';
 import { MODES, chooseMode } from '../mode.js';
 import { icon, withIcon, logoW } from '../icons.js';
+import { t } from '../i18n.js';
 
 const STEPS = {
   guest: [
@@ -40,12 +41,12 @@ const HERO_ART = 'assets/house-ses.jpg';
 function choiceButton(mode, current, pick) {
   const c = CHOICES[mode];
   return h('button', { type: 'button', class: `btn btn-lg ${c.cls} choice-btn choice-btn-${mode}${current === mode ? ' current' : ''}`,
-    title: MODES[mode].label, 'aria-describedby': `mode-${mode}-lead`, onclick: () => pick(mode) },
-  icon(c.icon), h('span', { class: 'choice-btn-text' }, c.text));
+    title: t(MODES[mode].label), 'aria-describedby': `mode-${mode}-lead`, onclick: () => pick(mode) },
+  icon(c.icon), h('span', { class: 'choice-btn-text' }, t(c.text)));
 }
 
 // Опис режиму для екранних читачів — поза кнопкою, щоб не подовжувати її назву.
-const choiceLead = (mode) => h('span', { class: 'sr-only', id: `mode-${mode}-lead` }, `${MODES[mode].label}. ${MODES[mode].lead}`);
+const choiceLead = (mode) => h('span', { class: 'sr-only', id: `mode-${mode}-lead` }, `${t(MODES[mode].label)}. ${t(MODES[mode].lead)}`);
 
 export function render(_params, root, store, session) { // session — для chooseMode
   const current = store?.getState().mode ?? null;
@@ -56,29 +57,29 @@ export function render(_params, root, store, session) { // session — для ch
     h('section', { class: 'hero hero-landing' },
       h('div', { class: 'container hero-inner' },
         h('div', { class: 'hero-text' },
-          h('h1', {}, 'Енергетичний Airbnb для України'),
-          h('p', { class: 'lead' }, 'Знайдіть розетку чи зарядну станцію поруч — або заробляйте на надлишку своєї сонячної станції. Оберіть, з чим прийшли: змінити режим можна будь-коли у шапці сайту.'),
+          h('h1', {}, t('Енергетичний Airbnb для України')),
+          h('p', { class: 'lead' }, t('Знайдіть розетку чи зарядну станцію поруч — або заробляйте на надлишку своєї сонячної станції. Оберіть, з чим прийшли: змінити режим можна будь-коли у шапці сайту.')),
           h('div', { class: 'hero-cta' }, choiceButton('guest', current, pick), choiceButton('host', current, pick),
             choiceLead('guest'), choiceLead('host')),
-          h('ul', { class: 'hero-chips', 'aria-label': 'Переваги WattWay' }, PERKS.map((p) => h('li', {}, p)))),
-        h('div', { class: 'hero-art' }, h('img', { src: HERO_ART, alt: 'Будинок із сонячною станцією, що ділиться енергією' })))),
+          h('ul', { class: 'hero-chips', 'aria-label': t('Переваги WattWay') }, PERKS.map((p) => h('li', {}, t(p))))),
+        h('div', { class: 'hero-art' }, h('img', { src: HERO_ART, alt: t('Будинок із сонячною станцією, що ділиться енергією') })))),
 
     // «Як це працює?» за фреймом Figma «How it work»: дві картки з вкладкою режиму, нумеровані кроки
     // й блідий знак «W» у кутку.
     h('section', { class: 'section section-alt how-section' },
       h('div', { class: 'container' },
-        h('h2', { class: 'section-title' }, 'Як це працює?'),
+        h('h2', { class: 'section-title' }, t('Як це працює?')),
         h('div', { class: 'how-grid' }, ['host', 'guest'].map((mode, col) =>
           h('article', { class: 'how-card', style: `--i: ${col}` },
-            h('h3', { class: 'how-tab' }, withIcon(MODES[mode].icon, MODES[mode].label, { size: 20 })),
+            h('h3', { class: 'how-tab' }, withIcon(MODES[mode].icon, t(MODES[mode].label), { size: 20 })),
             h('div', { class: 'how-body' },
               logoW('how-mark'),
               h('ol', { class: 'how-steps' }, STEPS[mode].map((s, i) =>
                 h('li', { class: 'how-step' },
                   h('span', { class: 'how-step-num', 'aria-hidden': 'true' }, String(i + 1)),
                   h('div', {},
-                    h('b', { class: 'how-step-title' }, s.title),
-                    h('p', {}, s.text))))))))))),
+                    h('b', { class: 'how-step-title' }, t(s.title)),
+                    h('p', {}, t(s.text)))))))))))),
   );
   const stopReveal = revealOnScroll(root.querySelectorAll('.section'));
   return () => { stopReveal(); };

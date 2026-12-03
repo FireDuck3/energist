@@ -12,7 +12,8 @@ async function sources(dir) {
 const placeholders = (s) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
 
 test('словник: кожен ключ EN є в коді (інакше українську фразу змінили, а ключ — ні)', async () => {
-  const code = [...await sources('../js/'), ...await sources('../js/views/')].join('\n');
+  // \' у рядках з одинарними лапками — той самий апостроф, що й у ключі.
+  const code = [...await sources('../js/'), ...await sources('../js/views/')].join('\n').replaceAll("\\'", "'");
   const missing = Object.keys(EN).filter((key) => key.split('|').some((part) => !code.includes(part)));
   eq(missing, []);
 });
