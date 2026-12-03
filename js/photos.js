@@ -1,5 +1,7 @@
 // Фото точок: перевірка файлів, шлях у Storage, стискання в браузері перед завантаженням.
 
+import { t } from './i18n.js';
+
 export const PHOTO_LIMITS = { max: 5, bytes: 2 * 1024 * 1024, width: 1600, types: ['image/jpeg', 'image/png', 'image/webp'] };
 const ORIGINAL_MAX_BYTES = 25 * 1024 * 1024; // оригінал до стискання: телефонні фото бувають великими
 const EXT = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
@@ -10,11 +12,11 @@ export function checkPhotos(files, existingCount, { beforeResize = false } = {})
   const errors = [];
   for (const f of files) {
     if (!PHOTO_LIMITS.types.includes(f.type)) {
-      errors.push(`«${f.name}»: непідтримуваний формат — лише JPEG, PNG або WebP.`);
+      errors.push(t('«{name}»: непідтримуваний формат — лише JPEG, PNG або WebP.', { name: f.name }));
     } else if (f.size > (beforeResize ? ORIGINAL_MAX_BYTES : PHOTO_LIMITS.bytes)) {
-      errors.push(`«${f.name}»: файл завеликий — до 2 МБ.`);
+      errors.push(t('«{name}»: файл завеликий — до 2 МБ.', { name: f.name }));
     } else if (existingCount + ok.length >= PHOTO_LIMITS.max) {
-      errors.push(`«${f.name}»: не більше ${PHOTO_LIMITS.max} фото на точку.`);
+      errors.push(t('«{name}»: не більше {max} фото на точку.', { name: f.name, max: PHOTO_LIMITS.max }));
     } else {
       ok.push(f);
     }

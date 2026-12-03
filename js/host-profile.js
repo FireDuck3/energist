@@ -1,6 +1,8 @@
 // Опис станції й «паспорт» господаря (поля зі спринту, docs/host-data.md). Чисті функції без DOM.
 import { VOLTAGES, TERRITORIES, SES_TYPES, PARKING_TYPES } from './data.js';
 import { kyivNow, isoWeekday } from './calendar.js';
+import { t, getLang } from './i18n.js';
+import { decimal } from './ui.js';
 
 // Бажані канали зв'язку господаря (profiles.contact_channels, міграція 202611240003).
 export const CONTACT_CHANNELS = [
@@ -14,18 +16,18 @@ export const CONTACT_CHANNELS = [
 // Скільки різних господарів на добу людина може відкрити контакти (reveal_host_contacts, міграція 202611240004).
 // Захист від масового збору телефонів і email ботами; число має збігатися з лімітом у SQL.
 export const CONTACT_REVEALS_PER_DAY = 20;
-export const channelLabels =(ids = []) => CONTACT_CHANNELS.filter((c) => (ids ?? []).includes(c.id)).map((c) => c.label);
+export const channelLabels =(ids = []) => CONTACT_CHANNELS.filter((c) => (ids ?? []).includes(c.id)).map((c) => t(c.label));
 
 const toMin = (hhmm) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
 
 // Статус доступності точки зараз (за часом Києва) — для вікна на карті й сторінки точки.
 export function availabilityLabel(spot, now = new Date()) {
-  if (spot.paused) return { state: 'paused', text: 'На паузі' };
+  if (spot.paused) return { state: 'paused', text: t('На паузі') };
   const k = kyivNow(now);
-  if ((spot.closedWeekdays ?? []).includes(isoWeekday(k.day))) return { state: 'dayoff', text: 'Сьогодні вихідний' };
+  if ((spot.closedWeekdays ?? []).includes(isoWeekday(k.day))) return { state: 'dayoff', text: t('Сьогодні вихідний') };
   const { from, to } = spot.schedule;
-  if (k.minutes >= toMin(from) && k.minutes < toMin(to)) return { state: 'open', text: `Відчинено до ${to}` };
-  return { state: 'closed', text: `Зачинено · відкриється о ${from}` };
+  if (k.minutes >= toMin(from) && k.minutes < toMin(to)) return { state: 'open', text: t('Відчинено до {time}', { time: to }) };
+  return { state: 'closed', text: t('Зачинено · відкриється о {time}', { time: from }) };
 }
 
 // Колонки, які зберігає update_pilot_spot_details (202611200001) і update_pilot_spot_form (202611220001).
@@ -62,41 +64,43 @@ export function detailsToColumns(d = {}) {
 }
 
 const yesNo = (v, yes, no) => (v === true ? yes : v === false ? no : null);
-const decimal = (x) => String(x).replace('.', ',');
+
 
 // Рядки «характеристика — значення» для картки точки; незаповнені пропускаються.
 export function detailFacts(d) {
   if (!d) return [];
   return [
-    ['Тип СЕС', d.sesType && SES_TYPES[d.sesType]],
-    ['Встановлена потужність СЕС', d.sesPowerKw && `${decimal(d.sesPowerKw)} кВт`],
-    ['Інвертор', d.inverter],
-    ['Накопичувач', d.storageKwh === 0 ? 'немає' : d.storageKwh && `акумулятори ${decimal(d.storageKwh)} кВт·год`],
-    ['Зарядна станція', yesNo(d.hasEvse, 'є (EVSE)', 'немає — підключення до розетки')],
-    ['Паркування', d.parkingType && PARKING_TYPES[d.parkingType]],
-    ['Рік встановлення', d.installYear && String(d.installYear)],
-    ['Напруга', d.voltageV && (VOLTAGES[d.voltageV] ?? `${d.voltageV} В`)],
-    ['Wi-Fi', yesNo(d.wifi, 'є для гостей', 'немає')],
-    ['Територія', d.territory && TERRITORIES[d.territory]],
-    ['Залишити авто', yesNo(d.canLeaveCar, 'можна на час зарядки', 'лише поруч з авто')],
+    [t('Тип СЕС'), d.sesType && t(SES_TYPES[d.sesType])],
+    [t('Встановлена потужність СЕС'), d.sesPowerKw && t('{power} кВт', { power: decimal(d.sesPowerKw) })],
+    [t('Інвертор'), d.inverter],
+    [t('Накопичувач'), d.storageKwh === 0 ? t('немає') : d.storageKwh && t('акумулятори {kwh} кВт·год', { kwh: decimal(d.storageKwh) })],
+    [t('Зарядна станція'), yesNo(d.hasEvse, t('є (EVSE)'), t('немає — підключення до розетки'))],
+    [t('Паркування'), d.parkingType && t(PARKING_TYPES[d.parkingType])],
+    [t('Рік встановлення'), d.installYear && String(d.installYear)],
+    [t('Напруга'), d.voltageV && (VOLTAGES[d.voltageV] ? t(VOLTAGES[d.voltageV]) : t('{voltage} В', { voltage: d.voltageV }))],
+    ['Wi-Fi', yesNo(d.wifi, t('є для гостей'), t('немає'))],
+    [t('Територія'), d.territory && t(TERRITORIES[d.territory])],
+    [t('Залишити авто'), yesNo(d.canLeaveCar, t('можна на час зарядки'), t('лише поруч з авто'))],
   ].filter(([, value]) => value);
 }
 
 const MONTHS_GENITIVE = ['січня', 'лютого', 'березня', 'квітня', 'травня', 'червня', 'липня', 'серпня',
   'вересня', 'жовтня', 'листопада', 'грудня'];
+const MONTHS_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
 // '2026-11-03T…' → 'на WattWay з листопада 2026'
 export function hostSince(iso) {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return null;
-  return `на WattWay з ${MONTHS_GENITIVE[d.getMonth()]} ${d.getFullYear()}`;
+  const month = getLang() === 'en' ? MONTHS_EN[d.getMonth()] : MONTHS_GENITIVE[d.getMonth()];
+  return t('на WattWay з {month} {year}', { month, year: d.getFullYear() });
 }
 
 // 3, [2, 1.5, 3] → 'Завершених зарядок: 3 · останні: 2 год, 1,5 год, 3 год'
 export function sessionsLabel(count, hours = []) {
-  if (!count) return 'Завершених зарядок ще немає';
-  const recent = hours.map((x) => `${decimal(Number(x))} год`).join(', ');
-  return `Завершених зарядок: ${count}${recent ? ` · останні: ${recent}` : ''}`;
+  if (!count) return t('Завершених зарядок ще немає');
+  const recent = hours.map((x) => t('{hours} год', { hours: decimal(Number(x)) })).join(', ');
+  return `${t('Завершених зарядок: {count}', { count })}${recent ? ` · ${t('останні: {list}', { list: recent })}` : ''}`;
 }
 
 // Відповідь pilot_spot_host_card → картка господаря (або null, якщо точку не видно).
@@ -104,7 +108,7 @@ export function sessionsLabel(count, hours = []) {
 export function toHostCard(row, photoUrl = (p) => p) {
   if (!row) return null;
   return {
-    name: row.host_name || 'Господар точки', since: row.registered_at, verified: Boolean(row.host_verified),
+    name: row.host_name || t('Господар точки'), since: row.registered_at, verified: Boolean(row.host_verified),
     phone: row.phone || null, email: row.email || null,
     sessions: Number(row.completed_sessions) || 0, recentHours: (row.recent_hours ?? []).map(Number),
     photo: row.avatar_path ? photoUrl(row.avatar_path) : null,
