@@ -43,9 +43,9 @@ export function ratingLabel(avg, count, kind) {
 export function validateReport({ reason, details = '' }, type) {
   const errors = {};
   const text = details.trim();
-  if (!(REPORT_REASONS[type] ?? []).some((r) => r.id === reason)) errors.reason = 'Оберіть причину';
-  if (reason === 'other' && text.length < MIN_OTHER_DETAILS) errors.details = 'Опишіть проблему (хоча б кілька слів)';
-  if (text.length > MAX_DETAILS) errors.details = `Не більше ${MAX_DETAILS} символів`;
+  if (!(REPORT_REASONS[type] ?? []).some((r) => r.id === reason)) errors.reason = t('Оберіть причину');
+  if (reason === 'other' && text.length < MIN_OTHER_DETAILS) errors.details = t('Опишіть проблему (хоча б кілька слів)');
+  if (text.length > MAX_DETAILS) errors.details = t('Не більше {count} символів', { count: MAX_DETAILS });
   return { ok: !Object.keys(errors).length, errors };
 }
 
@@ -59,9 +59,9 @@ const TEXTS = {
 
 export function reportErrorText(code, message = '') {
   const key = Object.keys(TEXTS).find((k) => String(message).includes(k));
-  if (key) return TEXTS[key];
-  if (code === '23505') return TEXTS.duplicate;
-  if (code === 'WW429') return TEXTS.daily_limit;
-  if (code === 'auth/network-request-failed') return 'Немає з\'єднання. Перевірте інтернет і спробуйте ще раз.';
-  return 'Не вдалося надіслати скаргу. Спробуйте ще раз.';
+  if (key) return t(TEXTS[key]);
+  if (code === '23505') return t(TEXTS.duplicate);
+  if (code === 'WW429') return t(TEXTS.daily_limit);
+  if (code === 'auth/network-request-failed') return t("Немає з'єднання. Перевірте інтернет і спробуйте ще раз.");
+  return t('Не вдалося надіслати скаргу. Спробуйте ще раз.');
 }

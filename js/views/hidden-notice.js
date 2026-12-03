@@ -2,6 +2,7 @@
 // Спільне для кабінету господаря й сторінки точки.
 import { h } from '../ui.js';
 import { withIcon } from '../icons.js';
+import { t } from '../i18n.js';
 import { notify } from '../notifications.js';
 import { dateTime } from '../admin.js';
 
@@ -15,18 +16,18 @@ export function hiddenNotice(spot, pilot) {
     error.hidden = true;
     try {
       await pilot.requestReview(spot.id);
-      notify('Запит надіслано. Модератор перевірить точку й поверне її на карту, якщо все гаразд.');
+      notify(t('Запит надіслано. Модератор перевірить точку й поверне її на карту, якщо все гаразд.'));
     } catch {
-      error.textContent = 'Не вдалося надіслати запит. Спробуйте ще раз.';
+      error.textContent = t('Не вдалося надіслати запит. Спробуйте ще раз.');
       error.hidden = false;
       button.disabled = false;
     }
-  } }, 'Я виправив — перевірте знову');
+  } }, t('Я виправив — перевірте знову'));
   return h('div', { class: 'own-spot-hidden', role: 'note' },
-    h('b', {}, withIcon('eye-off', 'Точку приховав модератор — гості її не бачать.')),
-    spot.hiddenReason && h('span', {}, `Причина: ${spot.hiddenReason}`),
+    h('b', {}, withIcon('eye-off', t('Точку приховав модератор — гості її не бачать.'))),
+    spot.hiddenReason && h('span', {}, t('Причина: {reason}', { reason: spot.hiddenReason })),
     requested
-      ? h('span', { class: 'muted' }, `Запит на повторну перевірку надіслано ${dateTime(requested)}. Модератор перегляне точку.`)
-      : h('span', { class: 'muted' }, 'Виправте дані через «Редагувати», а потім попросіть модератора перевірити точку знову.'),
+      ? h('span', { class: 'muted' }, t('Запит на повторну перевірку надіслано {date}. Модератор перегляне точку.', { date: dateTime(requested) }))
+      : h('span', { class: 'muted' }, t('Виправте дані через «Редагувати», а потім попросіть модератора перевірити точку знову.')),
     ask, error);
 }

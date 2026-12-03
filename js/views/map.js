@@ -1,5 +1,5 @@
 // Карта і список точок — шлях Саші, частина 1.
-import { h, stars, spotCover, plural } from '../ui.js';
+import { h, stars, spotCover, plural, decimal } from '../ui.js';
 import { icon, iconSvg, withIcon } from '../icons.js';
 import { t, tPlural, locale } from '../i18n.js';
 import { filterSpots, spotRating, isLiveInBlackout, isOpenAt, normalizeQuery } from '../filters.js';
@@ -22,7 +22,7 @@ export const TILES = {
 // Пін-«пігулка» кольору джерела з ціною, як на Airbnb.
 export function spotPin(spot, { dimmed = false, selected = false } = {}) {
   const cls = ['pin', `pin-${spot.source}`, spotKind(spot) === 'demo' && 'pin-demo', dimmed && 'pin-dimmed', selected && 'pin-selected'].filter(Boolean).join(' ');
-  const label = dimmed ? 'немає світла' : `${spot.pricePerKwh} грн`;
+  const label = dimmed ? t('немає світла') : t('{price} грн', { price: spot.pricePerKwh });
   return L.divIcon({
     className: 'pin-wrap',
     html: `<div class="${cls}"><span class="pin-icon">${iconSvg(SOURCES[spot.source].icon, { size: 14 })}</span>${label}</div>`,
@@ -33,11 +33,11 @@ export function spotPin(spot, { dimmed = false, selected = false } = {}) {
 
 function openingLine(spot, now) {
   return isOpenAt(spot, now)
-    ? h('span', { class: 'open-now' }, `Відчинено до ${spot.schedule.to}`)
-    : h('span', { class: 'muted' }, `Зачинено · відкриється о ${spot.schedule.from}`);
+    ? h('span', { class: 'open-now' }, t('Відчинено до {time}', { time: spot.schedule.to }))
+    : h('span', { class: 'muted' }, t('Зачинено · відкриється о {time}', { time: spot.schedule.from }));
 }
 
-const fmtKm = (km) => (km < 10 ? km.toFixed(1).replace('.', ',') : String(Math.round(km))) + ' км';
+const fmtKm = (km) => t('{km} км', { km: km < 10 ? decimal(km.toFixed(1)) : String(Math.round(km)) });
 const distanceLabel = (item, origin) => (origin ? ` · ${fmtKm(distanceKm(origin, item))}` : '');
 
 function spotCard(spot, { blackout, now, origin }) {
@@ -48,12 +48,12 @@ function spotCard(spot, { blackout, now, origin }) {
         h('span', { class: `source-badge source-${spot.source}` }, withIcon(SOURCES[spot.source].icon, SOURCES[spot.source].label, { size: 14 })),
         stars(spotRating(spot), spot.reviews.length)),
       h('h3', { class: 'spot-title' }, spot.title,
-        spot.verified ? h('span', { class: 'verified-badge verified-sm', title: 'WattWay перевірив точку на місці' }, '✓') : ''),
-      h('p', { class: 'spot-meta' }, `${spot.district} · ${String(spot.powerKw).replace('.', ',')} кВт · ${CONNECTORS[spot.connector]}${distanceLabel(spot, origin)}`),
+        spot.verified ? h('span', { class: 'verified-badge verified-sm', title: t('WattWay перевірив точку на місці') }, '✓') : ''),
+      h('p', { class: 'spot-meta' }, `${t(spot.district)} · ${t('{power} кВт', { power: decimal(spot.powerKw) })} · ${t(CONNECTORS[spot.connector])}${distanceLabel(spot, origin)}`),
       h('div', { class: 'spot-bottom' },
-        h('span', { class: 'spot-price' }, h('b', {}, formatUAH(spot.pricePerKwh)), ' / кВт·год'),
+        h('span', { class: 'spot-price' }, h('b', {}, formatUAH(spot.pricePerKwh)), ` / ${t('кВт·год')}`),
         blackout && isLiveInBlackout(spot)
-          ? h('span', { class: 'live-badge' }, spot.pilot ? 'Уточніть у господаря' : withIcon('battery', `ще ~${spot.blackoutHours} год`, { size: 14 }))
+          ? h('span', { class: 'live-badge' }, spot.pilot ? t('Уточніть у господаря') : withIcon('battery', t('ще ~{hours} год', { hours: spot.blackoutHours }), { size: 14 }))
           : openingLine(spot, now))));
 }
 
@@ -62,8 +62,8 @@ function spotCard(spot, { blackout, now, origin }) {
 function hostBlock(spot, card, signedIn, { session, pilot, onRevealed } = {}) {
   const status = availabilityLabel(spot, new Date());
   return h('div', { class: 'popup-host' },
-    h('div', {}, 'Господар — ', h('b', {}, card.name)),
-    card.verified ? h('span', { class: 'verified-badge verified-sm', title: 'WattWay перевірив особу господаря' }, '✓ Перевірений господар') : '',
+    h('div', {}, `${t('Господар')} — `, h('b', {}, card.name)),
+    card.verified ? h('span', { class: 'verified-badge verified-sm', title: t('WattWay перевірив особу господаря') }, `✓ ${t('Перевірений господар')}`) : '',
     h('div', { class: 'muted' }, hostSince(card.since) ?? ''),
     h('div', { class: `popup-status status-${status.state}` }, status.text),
     hostContacts(card, {
@@ -73,7 +73,7 @@ function hostBlock(spot, card, signedIn, { session, pilot, onRevealed } = {}) {
       requireAuth: (reason) => session?.requireAuth?.(() => {}, reason),
       onRevealed,
     }) ?? '',
-    card.channels.length ? h('div', { class: 'muted' }, `Зв'язок: ${channelLabels(card.channels).join(', ')}`) : '');
+    card.channels.length ? h('div', { class: 'muted' }, t("Зв'язок: {channels}", { channels: channelLabels(card.channels).join(', ') })) : '');
 }
 
 function popupContent(spot, host) {
@@ -81,16 +81,16 @@ function popupContent(spot, host) {
     h('img', { src: spotCover(spot), alt: '' }),
     h('div', { class: 'popup-body' },
       h('b', {}, spot.title),
-      h('div', { class: 'muted' }, `${spot.district} · `, stars(spotRating(spot))),
-      spot.pilot && !spot.exactLocation && h('div', { class: 'muted popup-area' }, withIcon('map-pin', `Приблизне місце, ±${AREA_RADIUS_M} м`, { size: 14 })),
-      h('div', {}, h('b', {}, formatUAH(spot.pricePerKwh)), ' / кВт·год'),
+      h('div', { class: 'muted' }, `${t(spot.district)} · `, stars(spotRating(spot))),
+      spot.pilot && !spot.exactLocation && h('div', { class: 'muted popup-area' }, withIcon('map-pin', t('Приблизне місце, ±{radius} м', { radius: AREA_RADIUS_M }), { size: 14 })),
+      h('div', {}, h('b', {}, formatUAH(spot.pricePerKwh)), ` / ${t('кВт·год')}`),
       host ?? '',
-      h('a', { class: 'btn btn-primary btn-sm', href: `#/spot/${spot.id}` }, 'Детальніше')));
+      h('a', { class: 'btn btn-primary btn-sm', href: `#/spot/${spot.id}` }, t('Детальніше'))));
 }
 
 // Пін публічної станції: інший колір і підпис — потужність, бо ціна невідома.
 export function stationPin(station) {
-  const kw = station.max_power_kw != null ? `${String(station.max_power_kw).replace('.', ',')} кВт` : 'EV';
+  const kw = station.max_power_kw != null ? t('{power} кВт', { power: decimal(station.max_power_kw) }) : 'EV';
   return L.divIcon({
     className: 'pin-wrap',
     html: `<div class="pin pin-public"><span class="pin-icon">${iconSvg('plug', { size: 14 })}</span>${kw}</div>`,
@@ -103,18 +103,18 @@ const fmtDate = (iso) => (iso ? new Date(iso).toLocaleDateString(locale()) : t('
 // Деталі станції для popup і списку: показуємо лише те, що справді відомо.
 function stationDetails(st) {
   const connectors = (st.connectors ?? []).map((c) =>
-    `${connectorLabel(c.type)}${c.power_kw != null ? ` ${String(c.power_kw).replace('.', ',')} кВт` : ''}${c.count > 1 ? ` ×${c.count}` : ''}`);
+    `${connectorLabel(c.type)}${c.power_kw != null ? ` ${t('{power} кВт', { power: decimal(c.power_kw) })}` : ''}${c.count > 1 ? ` ×${c.count}` : ''}`);
   const row = (label, value) => h('div', { class: 'st-row' }, h('span', { class: 'muted' }, `${label}: `), value);
   return [
-    st.address && row('Адреса', st.address),
-    st.operator && row('Оператор', st.operator),
-    connectors.length ? row("Роз'єми", connectors.join(', ')) : null,
-    st.opening_hours && row('Графік', st.opening_hours),
-    st.access && row('Доступ', st.access),
-    st.price_verified && st.price_per_kwh != null && row('Ціна', `${formatUAH(st.price_per_kwh)} / кВт·год`),
-    row('Статус', statusLabel(st)),
-    row('Оновлено', fmtDate(st.updated_at)),
-    h('div', { class: 'muted st-attr' }, 'Дані: ', attribution(st).join(' · ') || 'публічні джерела'),
+    st.address && row(t('Адреса'), st.address),
+    st.operator && row(t('Оператор'), st.operator),
+    connectors.length ? row(t("Роз'єми"), connectors.join(', ')) : null,
+    st.opening_hours && row(t('Графік'), t(st.opening_hours)),
+    st.access && row(t('Доступ'), t(st.access)),
+    st.price_verified && st.price_per_kwh != null && row(t('Ціна'), `${formatUAH(st.price_per_kwh)} / ${t('кВт·год')}`),
+    row(t('Статус'), statusLabel(st)),
+    row(t('Оновлено'), fmtDate(st.updated_at)),
+    h('div', { class: 'muted st-attr' }, `${t('Дані')}: `, attribution(st).join(' · ') || t('публічні джерела')),
   ].filter(Boolean);
 }
 
@@ -123,17 +123,17 @@ const stopInside = (e) => e.stopPropagation();
 // Як у фреймі Figma «pop-up-map»: зелена «Прокласти маршрут», обведена «Відкрити в застосунку»,
 // під ними — текстове посилання «Повідомити про проблему».
 const stationActions = (st, session) => h('div', { class: 'st-actions', onclick: stopInside, onkeydown: stopInside },
-  h('a', { class: 'btn btn-primary btn-sm', href: routeUrl(st), target: '_blank', rel: 'noopener' }, 'Прокласти маршрут'),
+  h('a', { class: 'btn btn-primary btn-sm', href: routeUrl(st), target: '_blank', rel: 'noopener' }, t('Прокласти маршрут')),
   safeUrl(st.operator_url) && h('a', { class: 'btn btn-outline btn-sm', href: safeUrl(st.operator_url), target: '_blank', rel: 'noopener',
-    title: 'Відкрити в застосунку оператора' }, 'Відкрити в застосунку'),
+    title: t('Відкрити в застосунку оператора') }, t('Відкрити в застосунку')),
   session && h('button', { type: 'button', class: 'link-btn st-report', onclick: () => {
-    openReport({ targetType: 'station', targetId: st.id, title: st.name ?? st.operator ?? 'Зарядна станція' }, session); } }, 'Повідомити про проблему'));
+    openReport({ targetType: 'station', targetId: st.id, title: st.name ?? st.operator ?? t('Зарядна станція') }, session); } }, t('Повідомити про проблему')));
 
 export function stationPopup(st, session) {
   return h('div', { class: 'popup station-popup' },
     h('div', { class: 'popup-body' },
-      h('span', { class: 'st-badge' }, 'Публічна станція'),
-      h('b', { class: 'st-title' }, st.name ?? st.operator ?? 'Зарядна станція'),
+      h('span', { class: 'st-badge' }, t('Публічна станція')),
+      h('b', { class: 'st-title' }, st.name ?? st.operator ?? t('Зарядна станція')),
       ...stationDetails(st), stationActions(st, session)));
 }
 
@@ -141,8 +141,8 @@ function stationCard(st, onShow, origin, session) {
   return h('div', { class: 'spot-card card station-card', role: 'button', tabindex: '0', onclick: onShow,
     onkeydown: (e) => { if (e.key === 'Enter') onShow(); } },
     h('div', { class: 'spot-info' },
-      h('span', { class: 'source-badge source-public' }, withIcon('plug', 'Публічна станція', { size: 14 })),
-      h('h3', { class: 'spot-title' }, st.name ?? st.operator ?? 'Зарядна станція', distanceLabel(st, origin)),
+      h('span', { class: 'source-badge source-public' }, withIcon('plug', t('Публічна станція'), { size: 14 })),
+      h('h3', { class: 'spot-title' }, st.name ?? st.operator ?? t('Зарядна станція'), distanceLabel(st, origin)),
       ...stationDetails(st), stationActions(st, session)));
 }
 
@@ -156,7 +156,7 @@ export function render(_params, root, store, session, userHistory, pilot) {
   const list = h('div', { class: 'spot-list' });
   const count = h('p', { class: 'result-count' });
   const banner = h('div', { class: 'blackout-banner', hidden: true },
-    h('b', {}, withIcon('zap', 'Режим блекауту.')), h('span', {}, ' Показуємо точки з СЕС і акумуляторами — вони працюють і без світла.'));
+    h('b', {}, withIcon('zap', t('Режим блекауту.'))), h('span', {}, ` ${t('Показуємо точки з СЕС і акумуляторами — вони працюють і без світла.')}`));
   const filtersBox = h('div', { class: 'filters' });
   // На телефоні фільтри згорнуті під цією кнопкою (на десктопі її не видно).
   const filtersToggle = h('button', { type: 'button', class: 'btn btn-secondary btn-sm filters-toggle', 'aria-expanded': 'false',
@@ -164,8 +164,8 @@ export function render(_params, root, store, session, userHistory, pilot) {
   const mapEl = h('div', { class: 'map', id: 'map' });
   const fallback = h('div', { class: 'map-fallback', hidden: true },
     h('span', { class: 'map-fallback-icon' }, icon('map', { size: 40 })),
-    h('b', {}, 'Карта недоступна — перевірте інтернет'),
-    h('span', { class: 'muted' }, 'Список точок і бронювання працюють і без неї.'));
+    h('b', {}, t('Карта недоступна — перевірте інтернет')),
+    h('span', { class: 'muted' }, t('Список точок і бронювання працюють і без неї.')));
 
   let origin = null;          // місцеположення лише в пам'яті сторінки
   let originMarker = null;
@@ -174,13 +174,13 @@ export function render(_params, root, store, session, userHistory, pilot) {
   const geoNote = h('p', { class: 'geo-note muted', role: 'status', hidden: true });
   const setNote = (text) => { geoNote.textContent = text; geoNote.hidden = !text; };
   const viewBtn = h('button', { type: 'button', class: 'btn btn-secondary btn-sm', 'aria-pressed': 'false' });
-  const locateBtn = h('button', { type: 'button', class: 'btn btn-secondary btn-sm' }, withIcon('map-pin', 'Моє місце'));
-  const nearestBtn = h('button', { type: 'button', class: 'btn btn-primary btn-sm' }, 'Знайти найближчу зарядку');
+  const locateBtn = h('button', { type: 'button', class: 'btn btn-secondary btn-sm' }, withIcon('map-pin', t('Моє місце')));
+  const nearestBtn = h('button', { type: 'button', class: 'btn btn-primary btn-sm' }, t('Знайти найближчу зарядку'));
   const actions = h('div', { class: 'map-actions' }, nearestBtn, locateBtn, viewBtn);
 
   root.append(h('div', { class: 'map-layout view-map' },
     h('aside', { class: 'map-sidebar' },
-      h('h1', { class: 'map-title' }, 'Карта зарядних точок'),
+      h('h1', { class: 'map-title' }, t('Карта зарядних точок')),
       search.el, actions, geoNote, banner, filtersToggle, filtersBox, count, list),
     h('div', { class: 'map-pane' }, mapEl, fallback)));
   const layout = root.querySelector('.map-layout');
@@ -188,7 +188,7 @@ export function render(_params, root, store, session, userHistory, pilot) {
   // ---- Фільтри: будуються один раз, щоб повзунок не губив фокус ----
   const priceLabel = h('span', { class: 'filter-value' });
   const priceInput = h('input', { type: 'range', min: 8, max: 25, step: 1, class: 'range',
-    'aria-label': 'Максимальна ціна', oninput: (e) => store.setFilters({ maxPrice: Number(e.target.value) }) });
+    'aria-label': t('Максимальна ціна'), oninput: (e) => store.setFilters({ maxPrice: Number(e.target.value) }) });
   const deviceChips = h('div', { class: 'chips' });
   const ratingChips = h('div', { class: 'chips' });
   const nowChip = h('div', { class: 'chips' });
@@ -197,43 +197,43 @@ export function render(_params, root, store, session, userHistory, pilot) {
   const extraChips = h('div', { class: 'chips' });
   const radiusChips = h('div', { class: 'chips' });
   filtersBox.append(
-    h('div', { class: 'filter-row' }, h('span', { class: 'filter-label' }, 'Пристрій'), deviceChips),
-    h('div', { class: 'filter-row' }, h('span', { class: 'filter-label' }, 'Ціна'), priceInput, priceLabel),
-    h('div', { class: 'filter-row' }, h('span', { class: 'filter-label' }, 'Рейтинг'), ratingChips, nowChip),
-    h('div', { class: 'filter-row' }, h('span', { class: 'filter-label' }, 'Роз\'єм'), connectorChips),
-    h('div', { class: 'filter-row' }, h('span', { class: 'filter-label' }, 'Потужність'), powerChips),
-    h('div', { class: 'filter-row' }, h('span', { class: 'filter-label' }, 'Радіус'), radiusChips),
-    h('div', { class: 'filter-row' }, h('span', { class: 'filter-label' }, 'Додатково'), extraChips));
+    h('div', { class: 'filter-row' }, h('span', { class: 'filter-label' }, t('Пристрій')), deviceChips),
+    h('div', { class: 'filter-row' }, h('span', { class: 'filter-label' }, t('Ціна')), priceInput, priceLabel),
+    h('div', { class: 'filter-row' }, h('span', { class: 'filter-label' }, t('Рейтинг')), ratingChips, nowChip),
+    h('div', { class: 'filter-row' }, h('span', { class: 'filter-label' }, t("Роз'єм")), connectorChips),
+    h('div', { class: 'filter-row' }, h('span', { class: 'filter-label' }, t('Потужність')), powerChips),
+    h('div', { class: 'filter-row' }, h('span', { class: 'filter-label' }, t('Радіус')), radiusChips),
+    h('div', { class: 'filter-row' }, h('span', { class: 'filter-label' }, t('Додатково')), extraChips));
 
   function renderFilters(f) {
     deviceChips.replaceChildren(
-      chip('Усі', !f.device, () => store.setFilters({ device: null })),
-      ...DEVICES.map((d) => chip(d.label, f.device === d.id, () => store.setFilters({ device: f.device === d.id ? null : d.id }))));
+      chip(t('Усі'), !f.device, () => store.setFilters({ device: null })),
+      ...DEVICES.map((d) => chip(t(d.label), f.device === d.id, () => store.setFilters({ device: f.device === d.id ? null : d.id }))));
     ratingChips.replaceChildren(
-      ...[[0, 'Будь-який'], [4.5, '4,5+'], [4.8, '4,8+']].map(([v, label]) =>
+      ...[[0, t('Будь-який')], [4.5, `${decimal(4.5)}+`], [4.8, `${decimal(4.8)}+`]].map(([v, label]) =>
         chip(label, f.minRating === v, () => store.setFilters({ minRating: v }))));
-    nowChip.replaceChildren(chip(withIcon('clock', 'Відчинено зараз', { size: 14 }), f.availableNow, () => store.setFilters({ availableNow: !f.availableNow })));
+    nowChip.replaceChildren(chip(withIcon('clock', t('Відчинено зараз'), { size: 14 }), f.availableNow, () => store.setFilters({ availableNow: !f.availableNow })));
     connectorChips.replaceChildren(...CONNECTOR_FILTERS.map((c) => {
       const on = f.connectors.includes(c.id);
-      return chip(c.label, on, () => store.setFilters({ connectors: on ? f.connectors.filter((x) => x !== c.id) : [...f.connectors, c.id] }));
+      return chip(t(c.label), on, () => store.setFilters({ connectors: on ? f.connectors.filter((x) => x !== c.id) : [...f.connectors, c.id] }));
     }));
     powerChips.replaceChildren(...POWER_BANDS.map((b) =>
-      chip(b.label, f.power === b.id, () => store.setFilters({ power: f.power === b.id ? null : b.id }))));
+      chip(t(b.label), f.power === b.id, () => store.setFilters({ power: f.power === b.id ? null : b.id }))));
     radiusChips.replaceChildren(...RADII.map((km) => {
-      const c = chip(`${km} км`, f.radiusKm === km, () => store.setFilters({ radiusKm: f.radiusKm === km ? null : km }));
+      const c = chip(t('{km} км', { km }), f.radiusKm === km, () => store.setFilters({ radiusKm: f.radiusKm === km ? null : km }));
       c.disabled = !origin;
-      c.title = origin ? '' : 'Спершу визначте місцеположення';
+      c.title = origin ? '' : t('Спершу визначте місцеположення');
       return c;
     }));
     extraChips.replaceChildren(
-      chip(withIcon('clock', 'Цілодобово', { size: 14 }), f.only24h, () => store.setFilters({ only24h: !f.only24h })),
-      chip(withIcon('battery', 'Доступна під час блекауту', { size: 14 }), f.blackoutReady, () => store.setFilters({ blackoutReady: !f.blackoutReady })));
+      chip(withIcon('clock', t('Цілодобово'), { size: 14 }), f.only24h, () => store.setFilters({ only24h: !f.only24h })),
+      chip(withIcon('battery', t('Доступна під час блекауту'), { size: 14 }), f.blackoutReady, () => store.setFilters({ blackoutReady: !f.blackoutReady })));
     if (Number(priceInput.value) !== f.maxPrice) priceInput.value = f.maxPrice;
-    priceLabel.textContent = `до ${f.maxPrice} грн`;
+    priceLabel.textContent = t('до {price} грн', { price: f.maxPrice });
     // Зелена заливка доріжки до повзунка, як у макеті (фрейм Figma «add-pc-example»).
     priceInput.style.setProperty('--fill', `${((f.maxPrice - priceInput.min) / (priceInput.max - priceInput.min)) * 100}%`);
     const active = [f.device, f.maxPrice < 25, f.minRating > 0, f.availableNow, f.connectors.length, f.power, f.radiusKm, f.only24h, f.blackoutReady].filter(Boolean).length;
-    filtersToggle.replaceChildren(withIcon('sliders', active ? `Фільтри · ${active}` : 'Фільтри'));
+    filtersToggle.replaceChildren(withIcon('sliders', active ? `${t('Фільтри')} · ${active}` : t('Фільтри')));
   }
 
   // ---- Карта ----
@@ -318,7 +318,7 @@ export function render(_params, root, store, session, userHistory, pilot) {
       onRevealed: (contacts) => { Object.assign(card, contacts); refit(); } });
     const cached = hostCards.get(key);
     if (cached !== undefined) return popupContent(spot, block(cached));
-    const box = h('div', {}, popupContent(spot, h('div', { class: 'popup-host muted' }, 'Завантаження…')));
+    const box = h('div', {}, popupContent(spot, h('div', { class: 'popup-host muted' }, t('Завантаження…'))));
     if (!hostLoads.has(key)) hostLoads.set(key, pilot.hostCard(spot.id).catch(() => null).finally(() => hostLoads.delete(key)));
     hostLoads.get(key).then((card) => {
       if (destroyed) return;
@@ -371,7 +371,7 @@ export function render(_params, root, store, session, userHistory, pilot) {
   function lazyPopup(st, marker) {
     const box = h('div', {}, stationPopup(details.get(st.id) ?? st, session));
     if (st.compact && !details.has(st.id)) {
-      box.append(h('p', { class: 'muted st-loading' }, 'Завантаження…'));
+      box.append(h('p', { class: 'muted st-loading' }, t('Завантаження…')));
       if (!inflight.has(st.id)) inflight.set(st.id, loadStationDetails(st.id).finally(() => inflight.delete(st.id)));
       inflight.get(st.id).then((full) => {
         if (destroyed) return;
@@ -417,7 +417,7 @@ export function render(_params, root, store, session, userHistory, pilot) {
       originMarker?.remove();
       if (map) {
         originMarker = L.circleMarker([origin.lat, origin.lng], { radius: 8, color: '#fff', weight: 3, fillColor: '#2563eb', fillOpacity: 1 })
-          .bindTooltip('Ви тут').addTo(map);
+          .bindTooltip(t('Ви тут')).addTo(map);
         map.setView([origin.lat, origin.lng], 13, { animate: false });
       }
       setNote('');
@@ -433,7 +433,7 @@ export function render(_params, root, store, session, userHistory, pilot) {
     const best = nearest([
       ...current.spots.map((spot) => ({ lat: spot.lat, lng: spot.lng, spot })),
       ...current.stations.map((station) => ({ lat: station.lat, lng: station.lng, station }))], origin);
-    if (!best) { setNote('Поруч нічого не знайдено — змініть фільтри.'); return; }
+    if (!best) { setNote(t('Поруч нічого не знайдено — змініть фільтри.')); return; }
     setNote('');
     if (best.station) { showStation(best.station); return; }
     const m = markers.find((x) => x.spot === best.spot && !x.dimmed);
@@ -447,7 +447,7 @@ export function render(_params, root, store, session, userHistory, pilot) {
   const paintView = () => {
     layout.classList.toggle('view-list', view === 'list');
     layout.classList.toggle('view-map', view === 'map');
-    viewBtn.replaceChildren(view === 'map' ? withIcon('list', 'Список') : withIcon('map', 'Карта'));
+    viewBtn.replaceChildren(view === 'map' ? withIcon('list', t('Список')) : withIcon('map', t('Карта')));
     viewBtn.setAttribute('aria-pressed', String(view === 'list'));
     if (view === 'map') map?.invalidateSize();
   };
@@ -491,7 +491,7 @@ export function render(_params, root, store, session, userHistory, pilot) {
     const center = origin ?? (map ? map.getCenter() : null);
     const shown = nearestN(stations, center && { lat: center.lat, lng: center.lng }, MAX_STATION_CARDS);
     const stationCards = shown.map((st) => stationCard(details.get(st.id) ?? st, () => showStation(st), origin, session));
-    if (stations.length > MAX_STATION_CARDS) stationCards.push(h('p', { class: 'muted' }, `Показано ${MAX_STATION_CARDS} найближчих із ${stations.length}.`));
+    if (stations.length > MAX_STATION_CARDS) stationCards.push(h('p', { class: 'muted' }, t('Показано {shown} найближчих із {total}.', { shown: MAX_STATION_CARDS, total: stations.length })));
     loadListDetails(shown);
     list.replaceChildren(...(visible.length || stationCards.length
       ? [...visible.map((spot) => {
@@ -502,9 +502,9 @@ export function render(_params, root, store, session, userHistory, pilot) {
       }), ...stationCards]
       : [h('div', { class: 'empty card' },
         h('img', { src: 'assets/phone-map.jpg', alt: '', class: 'empty-img' }),
-        h('h3', {}, 'Нічого не знайдено'),
-        h('p', { class: 'muted' }, 'Спробуйте змінити фільтри — поруч точно є розетка.'),
-        h('button', { type: 'button', class: 'btn btn-primary', onclick: () => store.resetFilters() }, 'Скинути фільтри'))]));
+        h('h3', {}, t('Нічого не знайдено')),
+        h('p', { class: 'muted' }, t('Спробуйте змінити фільтри — поруч точно є розетка.')),
+        h('button', { type: 'button', class: 'btn btn-primary', onclick: () => store.resetFilters() }, t('Скинути фільтри')))]));
   }
 
   // Повні картки для видимих у списку станцій — одним запитом; потім список перемальовується.
@@ -526,7 +526,7 @@ export function render(_params, root, store, session, userHistory, pilot) {
   loadPublicStations().then((rows) => {
     if (destroyed || !rows.length) return;
     publicStations = rows;
-    map?.attributionControl.addAttribution('Станції: © Open Charge Map (CC BY 4.0), © OpenStreetMap contributors (ODbL)');
+    map?.attributionControl.addAttribution(t('Станції: © Open Charge Map (CC BY 4.0), © OpenStreetMap contributors (ODbL)'));
     update();
   });
   const unsubscribe = store.subscribe(update);

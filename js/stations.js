@@ -1,5 +1,6 @@
 // Публічні зарядні станції (імпортуються щодня з OCM та OSM): завантаження стислого знімка, деталі й підписи.
 import { expandSnapshot } from '../scripts/sync-stations/snapshot.js';
+import { t } from './i18n.js';
 
 const SNAPSHOT_PATH = '/storage/v1/object/public/public-data/stations-v1.json';
 const FALLBACK_LIMIT = 2000; // без знімка не тягнемо більше — інакше сторінка підвисає
@@ -10,9 +11,9 @@ const configOf = async (config) => config ?? (await import('./supabase-config.js
 const authHeaders = (cfg) => ({ apikey: cfg.anonKey, Authorization: `Bearer ${cfg.anonKey}` });
 
 const CONNECTOR_LABELS = { type2: 'Type 2', ccs2: 'CCS2', chademo: 'CHAdeMO', gbt: 'GB/T', tesla: 'Tesla' };
-export const connectorLabel = (type) => CONNECTOR_LABELS[type] ?? 'Інший';
+export const connectorLabel = (type) => CONNECTOR_LABELS[type] ?? t('Інший');
 
-export const statusLabel = (_station) => 'Невідомий'; // значення рядка «Статус: …»; офіційних інтеграцій з операторами ще немає
+export const statusLabel = (_station) => t('Невідомий'); // значення рядка «Статус: …»; офіційних інтеграцій з операторами ще немає
 
 export const routeUrl = ({ lat, lng }) => `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
 

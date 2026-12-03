@@ -1,16 +1,17 @@
 // Поле пошуку точок з підказками: нещодавні запити й переглянуті точки.
 import { h } from '../ui.js';
 import { icon } from '../icons.js';
+import { t } from '../i18n.js';
 import { recentQueries, recentSpots } from '../history.js';
 import { normalizeQuery } from '../filters.js';
 import { visibleSpots } from '../stations.js';
 
 export function searchBox(store, userHistory, session = null) {
   const input = h('input', {
-    type: 'search', class: 'input search-input', placeholder: 'Район або назва точки',
-    'aria-label': 'Пошук точок', autocomplete: 'off', enterkeyhint: 'search',
+    type: 'search', class: 'input search-input', placeholder: t('Район або назва точки'),
+    'aria-label': t('Пошук точок'), autocomplete: 'off', enterkeyhint: 'search',
   });
-  const clear = h('button', { type: 'button', class: 'search-clear', 'aria-label': 'Очистити пошук', hidden: true }, icon('x', { size: 16 }));
+  const clear = h('button', { type: 'button', class: 'search-clear', 'aria-label': t('Очистити пошук'), hidden: true }, icon('x', { size: 16 }));
   const panel = h('div', { class: 'search-panel card', hidden: true });
   const el = h('div', { class: 'search' }, h('span', { class: 'search-icon', 'aria-hidden': 'true' }, icon('search', { size: 18 })), input, clear, panel);
   let focused = false;
@@ -40,22 +41,22 @@ export function searchBox(store, userHistory, session = null) {
     const sections = [];
 
     if (status === 'off' && !typed) {
-      sections.push(h('p', { class: 'search-hint muted' }, 'Увійдіть, щоб зберігати історію пошуку'));
+      sections.push(h('p', { class: 'search-hint muted' }, t('Увійдіть, щоб зберігати історію пошуку')));
     }
     if (queries.length) {
       sections.push(h('div', { class: 'search-section' },
-        h('div', { class: 'search-head' }, h('span', {}, 'Нещодавні пошуки'),
-          h('button', { type: 'button', class: 'link-btn', onclick: () => { userHistory.clearQueries(); input.focus(); } }, 'Очистити')),
+        h('div', { class: 'search-head' }, h('span', {}, t('Нещодавні пошуки')),
+          h('button', { type: 'button', class: 'link-btn', onclick: () => { userHistory.clearQueries(); input.focus(); } }, t('Очистити'))),
         queries.map((q) => h('div', { class: 'search-item' },
           h('button', { type: 'button', class: 'search-pick', onclick: () => choose(q) }, icon('history', { size: 16 }), q),
-          h('button', { type: 'button', class: 'search-remove', 'aria-label': `Видалити «${q}» з історії`,
+          h('button', { type: 'button', class: 'search-remove', 'aria-label': t('Видалити «{query}» з історії', { query: q }),
             onclick: () => { userHistory.removeQuery(q); input.focus(); } }, icon('x', { size: 16 }))))));
     }
     if (spots.length) {
       sections.push(h('div', { class: 'search-section' },
-        h('div', { class: 'search-head' }, h('span', {}, 'Нещодавно переглянуті')),
+        h('div', { class: 'search-head' }, h('span', {}, t('Нещодавно переглянуті'))),
         spots.map((s) => h('a', { class: 'search-pick', href: `#/spot/${s.id}`, onclick: close },
-          icon('map-pin', { size: 16 }), h('span', {}, s.title, h('small', { class: 'muted' }, ` · ${s.district}`))))));
+          icon('map-pin', { size: 16 }), h('span', {}, t(s.title), h('small', { class: 'muted' }, ` · ${t(s.district)}`))))));
     }
     panel.replaceChildren(...sections);
     panel.hidden = sections.length === 0;

@@ -209,6 +209,7 @@ onLangChange(() => {
   renderHeader();
   renderTabbar();
   renderFooter();
+  bell.redraw();
   router.refresh();
 });
 

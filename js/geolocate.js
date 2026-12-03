@@ -6,13 +6,15 @@ const MESSAGES = {
   timeout: 'Місцеположення визначається занадто довго. Спробуйте ще раз.',
 };
 
-export const geoMessage = (code) => MESSAGES[code] ?? MESSAGES.unavailable;
+import { t } from './i18n.js';
+
+export const geoMessage = (code) => t(MESSAGES[code] ?? MESSAGES.unavailable);
 
 const CODES = { 1: 'denied', 2: 'unavailable', 3: 'timeout' };
 
 export function locate({ geolocation = globalThis.navigator?.geolocation, timeoutMs = 10000 } = {}) {
   return new Promise((resolve, reject) => {
-    const fail = (code) => reject(Object.assign(new Error(MESSAGES[code]), { code }));
+    const fail = (code) => reject(Object.assign(new Error(t(MESSAGES[code])), { code }));
     if (!geolocation) return fail('unsupported');
     // Браузерний timeout рахується лише після дозволу: якщо запит закрито, жоден колбек не викликається.
     const guard = setTimeout(() => fail('timeout'), timeoutMs + 2000);
