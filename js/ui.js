@@ -26,8 +26,13 @@ function append(el, children) {
   }
 }
 
-// Скільки модалок відкрито: прокрутку сторінки повертаємо, лише коли закрилась остання.
-let openModals = 0;
+// Відкриті модалки: прокрутку сторінки повертаємо, лише коли закрилась остання.
+const openModals = new Set();
+
+// Закрити всі вікна — напр., після зміни мови сторінка малюється заново, а вікна належали старій.
+export function closeAllModals() {
+  [...openModals].forEach((close) => close());
+}
 
 // Модалка з фоном, кнопкою закриття, Esc і кліком повз вікно. body — куди класти вміст.
 export function openModal(content, { onClose, className = '' } = {}) {
@@ -50,14 +55,14 @@ export function openModal(content, { onClose, className = '' } = {}) {
     if (closed) return;
     closed = true;
     document.removeEventListener('keydown', onKey);
-    openModals = Math.max(0, openModals - 1);
-    if (!openModals) document.body.classList.remove('modal-open');
+    openModals.delete(close);
+    if (!openModals.size) document.body.classList.remove('modal-open');
     overlay.remove();
     onClose?.();
   }
 
   document.addEventListener('keydown', onKey);
-  openModals++;
+  openModals.add(close);
   document.body.classList.add('modal-open');
   document.body.append(overlay);
   return { close, body, setContent: (node) => body.replaceChildren(node) };

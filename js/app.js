@@ -7,7 +7,8 @@ import { createSession } from './auth.js';
 import { loadSupabase } from './supabase.js';
 import { createUserHistory } from './user-history.js';
 import { startRouter, currentPath } from './router.js';
-import { h, installRipple } from './ui.js';
+import { h, installRipple, closeAllModals } from './ui.js';
+import { t, getLang, setLang, onLangChange } from './i18n.js';
 import { logoMark, icon, withIcon } from './icons.js';
 import { notifications, notify } from './notifications.js';
 import * as landing from './views/landing.js';
@@ -42,26 +43,53 @@ function accountArea() {
   if (status === 'loading') return h('span', { class: 'account-placeholder', 'aria-hidden': 'true' });
   if (status === 'signedOut' || status === 'unavailable') {
     return h('span', { class: 'auth-buttons' },
-      h('a', { class: 'btn btn-secondary btn-sm', href: '#/login' }, 'Увійти'),
-      h('a', { class: 'btn btn-primary btn-sm', href: '#/signup' }, 'Реєстрація'));
+      h('a', { class: 'btn btn-secondary btn-sm', href: '#/login' }, t('Увійти')),
+      h('a', { class: 'btn btn-primary btn-sm', href: '#/signup' }, t('Реєстрація')));
   }
   if (status === 'needsProfile') {
     return h('button', { type: 'button', class: 'btn btn-secondary btn-sm', onclick: signIn },
-      h('span', { class: 'label-long' }, 'Завершити профіль'), h('span', { class: 'label-short' }, 'Профіль'));
+      h('span', { class: 'label-long' }, t('Завершити профіль')), h('span', { class: 'label-short' }, t('Профіль')));
   }
   const demo = status === 'demo';
   const name = session.currentName();
   return h('details', { class: 'account' },
-    h('summary', { class: 'account-button', 'aria-label': 'Меню акаунта' },
+    h('summary', { class: 'account-button', 'aria-label': t('Меню акаунта') },
       h('span', { class: 'avatar avatar-sm' }, name[0].toUpperCase()),
-      h('span', { class: 'account-name' }, demo ? `${name} (демо)` : name)),
+      h('span', { class: 'account-name' }, demo ? t('{name} (демо)', { name }) : name)),
     h('div', { class: 'account-menu card' },
       !demo && h('span', { class: 'account-email muted' }, user.email),
-      h('a', { href: '#/profile', onclick: (e) => e.target.closest('details').open = false }, demo ? 'Профіль' : 'Профіль і зарядки'),
+      h('a', { href: '#/profile', onclick: (e) => e.target.closest('details').open = false }, demo ? t('Профіль') : t('Профіль і зарядки')),
       // Лише посилання: доступ до даних адмінки перевіряє сервер.
-      !demo && user?.isAdmin && h('a', { href: '#/admin', onclick: (e) => e.target.closest('details').open = false }, withIcon('shield', 'Адмінпанель')),
+      !demo && user?.isAdmin && h('a', { href: '#/admin', onclick: (e) => e.target.closest('details').open = false }, withIcon('shield', t('Адмінпанель'))),
       h('button', { type: 'button', onclick: () => (demo ? location.reload() : logOut(session)) },
-        demo ? 'Вийти з демо-режиму' : 'Вийти')));
+        demo ? t('Вийти з демо-режиму') : t('Вийти'))));
+}
+
+// Перемикач мови UA | EN: вибір запам'ятовує js/i18n.js, перемальовування — у onLangChange нижче.
+function langSwitch() {
+  const lang = getLang();
+  return h('div', { class: 'lang-switch', role: 'group', 'aria-label': t('Мова') },
+    [['uk', 'UA', 'Українська'], ['en', 'EN', 'English']].map(([code, short, name]) =>
+      h('button', { type: 'button', class: `lang-option${lang === code ? ' active' : ''}`, lang: code,
+        'aria-pressed': String(lang === code), 'aria-label': name, title: name, onclick: () => setLang(code) }, short)));
+}
+
+// Футер малюється тут, а не в index.html, щоб перекладатися разом з рештою.
+function renderFooter() {
+  document.getElementById('site-footer').replaceChildren(
+    h('div', { class: 'container footer-inner' },
+      h('span', {}, t('WattWay · Вінниця, 2026')),
+      h('a', { class: 'footer-link', href: '#/privacy' }, t('Політика конфіденційності')),
+      h('section', { class: 'footer-support', 'aria-labelledby': 'footer-support-title' },
+        h('h2', { id: 'footer-support-title' }, t('Підтримка')),
+        h('a', { class: 'footer-link', href: 'mailto:wattway.support@gmail.com' }, 'wattway.support@gmail.com'),
+        h('a', { class: 'footer-link', href: 'https://t.me/Artem_0_UA' }, 'Telegram @Artem_0_UA'))));
+}
+
+// Мова документа й заголовок вкладки — для читачів екрана, перекладача браузера й пошуку.
+function applyLang() {
+  document.documentElement.lang = getLang() === 'en' ? 'en' : 'uk';
+  document.title = t('WattWay — енергетичний Airbnb');
 }
 
 // Перемикання режиму: інший набір розділів і своя головна.
@@ -79,21 +107,22 @@ function renderHeader() {
 
   document.getElementById('site-header').replaceChildren(
     h('div', { class: 'container header-inner' },
-      h('a', { class: 'logo', href: '#/', 'aria-label': 'Wattway — на головну' }, logoMark()), // завжди головна, навіть коли режим обрано
-      mode && h('nav', { class: 'segmented mode-switch', 'aria-label': 'Режим' },
+      h('a', { class: 'logo', href: '#/', 'aria-label': t('Wattway — на головну') }, logoMark()), // завжди головна, навіть коли режим обрано
+      mode && h('nav', { class: 'segmented mode-switch', 'aria-label': t('Режим') },
         ['guest', 'host'].map((m) => h('button', { type: 'button', class: `segment${mode === m ? ' active' : ''}`,
-          'aria-pressed': String(mode === m), 'aria-label': MODES[m].label, title: MODES[m].label, onclick: () => switchMode(m) },
-        icon(MODES[m].icon, { size: 18 }), h('span', { class: 'mode-label' }, MODES[m].short)))),
+          'aria-pressed': String(mode === m), 'aria-label': t(MODES[m].label), title: t(MODES[m].label), onclick: () => switchMode(m) },
+        icon(MODES[m].icon, { size: 18 }), h('span', { class: 'mode-label' }, t(MODES[m].short))))),
       h('div', { class: 'header-right' },
-        h('nav', { class: 'header-nav', 'aria-label': 'Розділи' }, links.map(([href, , label, isActive]) =>
+        h('nav', { class: 'header-nav', 'aria-label': t('Розділи') }, links.map(([href, , label, isActive]) =>
           h('a', { class: `nav-link${isActive(path) ? ' active' : ''}`, href, 'aria-current': isActive(path) ? 'page' : null },
-            label, href === '#/chats' && unread > 0 && h('span', { class: 'unread-badge' }, unreadLabel(unread))))),
-        h('label', { class: 'switch', title: 'Режим блекауту' },
-          h('input', { type: 'checkbox', checked: blackout, 'aria-label': 'Режим блекауту', onchange: (e) => store.setBlackout(e.target.checked) }),
+            t(label), href === '#/chats' && unread > 0 && h('span', { class: 'unread-badge' }, unreadLabel(unread))))),
+        langSwitch(),
+        h('label', { class: 'switch', title: t('Режим блекауту') },
+          h('input', { type: 'checkbox', checked: blackout, 'aria-label': t('Режим блекауту'), onchange: (e) => store.setBlackout(e.target.checked) }),
           h('span', { class: 'switch-track' }, h('span', { class: 'switch-thumb' })),
           // Як у макеті: сонце — світла тема, місяць — темна (режим блекауту).
           h('span', { class: 'switch-icon', 'aria-hidden': 'true' }, icon(blackout ? 'moon' : 'sun', { size: 22 })),
-          h('span', { class: 'switch-label' }, 'Блекаут')),
+          h('span', { class: 'switch-label' }, t('Блекаут'))),
         bell.el,
         accountArea())));
 }
@@ -118,21 +147,24 @@ session.onNeedAuth((reason) => openAuthModal(session, { reason }));
 
 // Нижня панель вкладок — лише на телефоні (CSS ховає її на ширших екранах). Набір залежить від режиму;
 // на екрані вибору режиму панелі немає.
-const tabbar = h('nav', { class: 'tabbar', 'aria-label': 'Розділи' });
+const tabbar = h('nav', { class: 'tabbar' });
 document.body.append(tabbar);
 function renderTabbar() {
   const path = currentPath();
   const { mode } = store.getState();
   tabbar.hidden = !mode || path === '/';
   document.body.classList.toggle('no-tabbar', tabbar.hidden);
+  tabbar.setAttribute('aria-label', t('Розділи'));
   tabbar.replaceChildren(...navFor(mode).map(([href, iconName, label, isActive]) =>
     h('a', { class: `tab${isActive(path) ? ' active' : ''}`, href, 'aria-current': isActive(path) ? 'page' : null },
       h('span', { class: 'tab-icon', 'aria-hidden': 'true' }, icon(iconName, { size: 22 }),
         href === '#/chats' && pilot.totalUnread() > 0 && h('span', { class: 'tab-badge' }, unreadLabel(pilot.totalUnread()))),
-      h('span', { class: 'tab-label' }, label))));
+      h('span', { class: 'tab-label' }, t(label)))));
 }
 
 applyTheme();
+applyLang();
+renderFooter();
 installRipple();
 // Відкриття сайту на головній: хто ввійшов в акаунт — одразу на головну свого режиму, гість лишається
 // на головній. Чекаємо, поки сесія дізнається, чи людина ввійшла (до того статус — 'loading').
@@ -145,7 +177,7 @@ if (currentPath() === '/') {
 }
 const appRoot = document.getElementById('app');
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
-startRouter({
+const router = startRouter({
   '/': view(landing),
   '/map': view(map),
   '/spot/:id': view(spot),
@@ -168,6 +200,16 @@ startRouter({
     if (mode && mode !== store.getState().mode) store.setMode(mode); // перемалює шапку й вкладки
     else { renderHeader(); renderTabbar(); }
   },
+});
+
+// Зміна мови: усе, що вже намальовано, малюємо заново. Відкриті вікна належали старій сторінці — закриваємо.
+onLangChange(() => {
+  applyLang();
+  closeAllModals();
+  renderHeader();
+  renderTabbar();
+  renderFooter();
+  router.refresh();
 });
 
 // OAuth reloads the document, so resume at the saved route and finish a new profile.

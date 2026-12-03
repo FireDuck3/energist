@@ -1,5 +1,5 @@
 import { test, eq } from './runner.js';
-import { h, openModal, revealOnScroll, installRipple } from '../js/ui.js';
+import { h, openModal, closeAllModals, revealOnScroll, installRipple } from '../js/ui.js';
 
 test('модалка не закривається, якщо натиснули всередині, а відпустили на фоні', () => {
   let closed = 0;
@@ -67,4 +67,12 @@ test('installRipple: з «менше руху» хвилі немає', () => {
     btn.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
     eq(btn.querySelectorAll('.ripple').length, 0);
   } finally { stop(); btn.remove(); }
+});
+
+test('closeAllModals закриває всі відкриті вікна й повертає прокрутку', () => {
+  let closed = 0;
+  openModal(document.createElement('div'), { onClose: () => closed++ });
+  openModal(document.createElement('div'), { onClose: () => closed++ });
+  closeAllModals();
+  eq([closed, document.querySelectorAll('.modal-overlay').length, document.body.classList.contains('modal-open')], [2, 0, false]);
 });
