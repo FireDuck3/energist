@@ -616,7 +616,7 @@ export const EN = {
   'Не вдалося змінити стан точки. Спробуйте ще раз.': "Couldn't change the spot's status. Try again.",
   'Точку знову видно на карті': 'The spot is visible on the map again',
   'Точку поставлено на паузу': 'The spot is paused',
-  'Увімкнути': 'Resume',
+  'Увімкнути': 'Turn on',
   'Призупинити': 'Pause',
   'Редагувати «{title}»': 'Edit “{title}”',
   'Редагувати': 'Edit',
@@ -852,6 +852,43 @@ export const EN = {
   'Чат': 'Chat',
   'Завершити співпрацю': 'Complete',
 
-  // ---- Демо-гість ----
-  'Саша': 'Sasha',
+
+  // ---- Особистий кабінет (js/views/profile.js, js/push.js) ----
+  'Особистий кабінет': 'My account',
+  'Меню особистого кабінету': 'Account menu',
+  'Історія зарядок': 'Charging history',
+  'Мої зарядки': 'My charges',
+  'Ви ще не заряджались': "You haven't charged yet",
+  'Забронювати знову': 'Book again',
+  'Не вдалося завантажити історію': "Couldn't load your history",
+  'Очистити історію пошуку': 'Clear search history',
+  'Історію пошуку очищено': 'Search history cleared',
+  'Скинути демо-дані': 'Reset demo data',
+  'Демо скинуто до початкового стану': 'Demo reset to its starting state',
+  'У демо-режимі профілю немає. Щоб створити акаунт, потрібен інтернет.': "There's no profile in demo mode. You need the internet to create an account.",
+  'Профіль доступний після входу': 'Your profile is available after you log in',
+  'Увійдіть або зареєструйтесь — це займе хвилину.': 'Log in or sign up — it takes a minute.',
+  'Увійдіть, щоб відкрити профіль': 'Log in to open your profile',
+  'Юзернейм': 'Username',
+  'Так вас бачать інші учасники WattWay.': 'This is how other WattWay members see you.',
+  'Бачать лише гості з підтвердженим бронюванням ваших точок.': 'Only guests with a confirmed booking at your spots can see it.',
+  'Ваша ціль': 'Your goal',
+  'Профіль збережено': 'Profile saved',
+  'Не вдалося зберегти профіль — перевірте інтернет': "Couldn't save the profile — check your internet",
+  'Хто бачить ваші дані й як їх видалити — у ': 'Who sees your data and how to delete it — in the ',
+  'Сповіщення на пристрої': 'Device notifications',
+  'Перевіряємо…': 'Checking…',
+  'Вимкнути': 'Turn off',
+  'Цей браузер не підтримує сповіщення на пристрої. На iPhone спершу додайте WattWay на головний екран.':
+    "This browser doesn't support device notifications. On iPhone, add WattWay to your home screen first.",
+  'Сповіщення на пристрої ще не налаштовані на сервері.': "Device notifications aren't set up on the server yet.",
+  'Сповіщення заблоковані в налаштуваннях браузера. Дозвольте їх для цього сайту, щоб увімкнути.':
+    'Notifications are blocked in your browser settings. Allow them for this site to turn them on.',
+  'Увімкнено: нові запити, рішення, повідомлення й нагадування прийдуть, навіть коли сайт закритий.':
+    "On: new requests, decisions, messages and reminders arrive even when the site is closed.",
+  'Вимкнено. Події видно лише під дзвіночком на сайті.': 'Off. Events show only under the bell on the site.',
+  'Сервіс сповіщень цього браузера WattWay не підтримує. Спробуйте Chrome, Edge, Firefox або Safari.':
+    "WattWay doesn't support this browser's notification service. Try Chrome, Edge, Firefox or Safari.",
+  'Не вдалося змінити налаштування. Спробуйте ще раз.': "Couldn't change the setting. Try again.",
+  'вчора': 'yesterday',
 };

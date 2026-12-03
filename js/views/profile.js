@@ -9,19 +9,20 @@ import { logOut } from './auth-page.js';
 import { pushState, enablePush, disablePush, PUSH_STATE_TEXT, pushErrorText } from '../push.js';
 import { supabaseConfig } from '../supabase-config.js';
 import { icon } from '../icons.js';
+import { t } from '../i18n.js';
 
 // Блок «Сповіщення на пристрої»: стан, увімкнення й вимкнення push лише за кліком.
 function pushCard(service) {
   const vapidKey = supabaseConfig.vapidPublicKey;
-  const text = h('p', { class: 'muted' }, 'Перевіряємо…');
+  const text = h('p', { class: 'muted' }, t('Перевіряємо…'));
   const error = h('p', { class: 'field-error', role: 'alert', hidden: true });
   const button = h('button', { type: 'button', class: 'btn btn-secondary btn-sm', hidden: true });
   async function draw() {
     let state;
     try { state = service?.savePushSubscription ? await pushState({ vapidKey, service }) : 'unconfigured'; } catch { state = 'unsupported'; }
-    text.textContent = PUSH_STATE_TEXT[state];
+    text.textContent = t(PUSH_STATE_TEXT[state]);
     button.hidden = !['on', 'off'].includes(state);
-    button.textContent = state === 'on' ? 'Вимкнути' : 'Увімкнути';
+    button.textContent = state === 'on' ? t('Вимкнути') : t('Увімкнути');
     button.onclick = async () => {
       button.disabled = true;
       error.hidden = true;
@@ -29,14 +30,14 @@ function pushCard(service) {
         if (state === 'on') await disablePush({ service });
         else await enablePush({ service, vapidKey });
       } catch (e) {
-        error.textContent = pushErrorText(e?.code);
+        error.textContent = t(pushErrorText(e?.code));
         error.hidden = false;
       } finally { button.disabled = false; void draw(); }
     };
   }
   void draw();
   return h('div', { class: 'card profile-card push-card' },
-    h('h2', { class: 'panel-title' }, 'Сповіщення на пристрої'), text, button, error);
+    h('h2', { class: 'panel-title' }, t('Сповіщення на пристрої')), text, button, error);
 }
 
 // «Ваша ціль» з макета: збігається з ролями профілю й режимами сайту.
@@ -58,39 +59,39 @@ export function render(_params, root, store, session, userHistory, pilot) {
     h('button', { type: 'button', class: 'link-btn', onclick: () => {
       store.reset();
       location.hash = '#/';
-      notify('Демо скинуто до початкового стану');
-    } }, 'Скинути демо-дані'));
+      notify(t('Демо скинуто до початкового стану'));
+    } }, t('Скинути демо-дані')));
 
   const chargesBox = h('section', { class: 'card profile-card charges' });
   function drawCharges() {
     const { status, searches, charges } = userHistory.getState();
     const hasQueries = searches.some((r) => r.kind === 'query');
     let body;
-    if (status === 'loading') body = h('p', { class: 'muted' }, 'Завантаження…');
+    if (status === 'loading') body = h('p', { class: 'muted' }, t('Завантаження…'));
     else if (status === 'error') {
       body = h('div', { class: 'charges-empty' },
-        h('p', { class: 'muted' }, 'Не вдалося завантажити історію'),
-        h('button', { type: 'button', class: 'btn btn-secondary', onclick: () => userHistory.retry() }, 'Спробувати ще раз'));
+        h('p', { class: 'muted' }, t('Не вдалося завантажити історію')),
+        h('button', { type: 'button', class: 'btn btn-secondary', onclick: () => userHistory.retry() }, t('Спробувати ще раз')));
     } else if (!charges.length) {
       body = h('div', { class: 'charges-empty' },
-        h('p', { class: 'muted' }, 'Ви ще не заряджались'),
-        h('a', { class: 'btn btn-primary', href: '#/map' }, 'Знайти розетку'));
+        h('p', { class: 'muted' }, t('Ви ще не заряджались')),
+        h('a', { class: 'btn btn-primary', href: '#/map' }, t('Знайти розетку')));
     } else {
       body = h('ul', { class: 'charges-list' }, charges.map((c) =>
         h('li', { class: 'charge' },
           h('div', { class: 'charge-main' },
-            h('b', {}, c.spot_title),
-            h('span', { class: 'muted' }, `${c.district ? `${c.district} · ` : ''}${when(c.charged_at)}`),
+            h('b', {}, t(c.spot_title)),
+            h('span', { class: 'muted' }, `${c.district ? `${t(c.district)} · ` : ''}${when(c.charged_at)}`),
             h('span', {}, `${formatKwh(c.kwh)} · ${formatUAH(c.total)}`)),
-          h('a', { class: 'btn btn-secondary btn-sm', href: `#/spot/${c.spot_id}` }, 'Забронювати знову'))));
+          h('a', { class: 'btn btn-secondary btn-sm', href: `#/spot/${c.spot_id}` }, t('Забронювати знову')))));
     }
     chargesBox.replaceChildren(...[
-      h('h2', { class: 'panel-title' }, 'Мої зарядки'),
+      h('h2', { class: 'panel-title' }, t('Мої зарядки')),
       body,
       hasQueries && h('button', { type: 'button', class: 'link-btn clear-searches', onclick: () => {
         userHistory.clearQueries();
-        notify('Історію пошуку очищено');
-      } }, 'Очистити історію пошуку'),
+        notify(t('Історію пошуку очищено'));
+      } }, t('Очистити історію пошуку')),
     ].filter(Boolean));
   }
 
@@ -103,13 +104,13 @@ export function render(_params, root, store, session, userHistory, pilot) {
   function update() {
     const { status, user, profile } = session.getState();
     if (status === 'loading') {
-      root.replaceChildren(h('div', { class: 'container gate muted' }, 'Завантаження…'));
+      root.replaceChildren(h('div', { class: 'container gate muted' }, t('Завантаження…')));
       return;
     }
     if (status === 'demo') {
       root.replaceChildren(h('div', { class: 'container gate' }, h('div', { class: 'gate-card card' },
-        h('span', { class: 'gate-icon' }, icon('flask', { size: 40 })), h('h1', {}, 'Демо-режим'),
-        h('p', { class: 'muted' }, 'У демо-режимі профілю немає. Щоб створити акаунт, потрібен інтернет.')),
+        h('span', { class: 'gate-icon' }, icon('flask', { size: 40 })), h('h1', {}, t('Демо-режим')),
+        h('p', { class: 'muted' }, t('У демо-режимі профілю немає. Щоб створити акаунт, потрібен інтернет.'))),
       resetLink()));
       return;
     }
@@ -118,9 +119,9 @@ export function render(_params, root, store, session, userHistory, pilot) {
       phoneSaved = undefined;
       activeSection = 'account';
       const gate = signInPrompt({
-        title: 'Профіль доступний після входу',
-        text: 'Увійдіть або зареєструйтесь — це займе хвилину.',
-        reason: 'Увійдіть, щоб відкрити профіль',
+        title: t('Профіль доступний після входу'),
+        text: t('Увійдіть або зареєструйтесь — це займе хвилину.'),
+        reason: t('Увійдіть, щоб відкрити профіль'),
       }, session);
       gate.append(resetLink());
       root.replaceChildren(gate);
@@ -134,25 +135,25 @@ export function render(_params, root, store, session, userHistory, pilot) {
 
     function draw() {
       box.replaceChildren(
-        h('label', { class: 'form-field' }, h('span', { class: 'field-label' }, 'Юзернейм'),
+        h('label', { class: 'form-field' }, h('span', { class: 'field-label' }, t('Юзернейм')),
           h('input', { class: 'input', type: 'text', maxlength: 60, value: draft.name, disabled: busy,
             oninput: (e) => { draft.name = e.target.value; } }),
-          h('span', { class: 'hint' }, 'Так вас бачать інші учасники WattWay.'),
+          h('span', { class: 'hint' }, t('Так вас бачать інші учасники WattWay.')),
           errors.name && h('span', { class: 'field-error' }, errors.name)),
-        h('label', { class: 'form-field' }, h('span', { class: 'field-label' }, 'Телефон'),
+        h('label', { class: 'form-field' }, h('span', { class: 'field-label' }, t('Телефон')),
           h('input', { class: 'input', type: 'tel', autocomplete: 'tel', maxlength: 25, value: draft.phone ?? '', disabled: busy,
             placeholder: '+380 67 123 45 67', oninput: (e) => { draft.phone = e.target.value; } }),
-          h('span', { class: 'hint' }, 'Бачать лише гості з підтвердженим бронюванням ваших точок.'),
+          h('span', { class: 'hint' }, t('Бачать лише гості з підтвердженим бронюванням ваших точок.')),
           errors.phone && h('span', { class: 'field-error' }, errors.phone)),
-        h('div', { class: 'form-field' }, h('span', { class: 'field-label' }, 'Ваша ціль'),
+        h('div', { class: 'form-field' }, h('span', { class: 'field-label' }, t('Ваша ціль')),
           h('div', { class: 'goal-choice' }, GOALS.map(([value, iconName, label]) =>
             h('button', { type: 'button', class: `goal-option${draft.role === value ? ' active' : ''}`, disabled: busy,
               'aria-pressed': String(draft.role === value), onclick: () => { draft.role = value; draw(); } },
-            icon(iconName, { size: 20 }), label))),
+            icon(iconName, { size: 20 }), t(label)))),
           errors.role && h('span', { class: 'field-error' }, errors.role)),
         h('div', { class: 'profile-actions' },
-          h('button', { type: 'button', class: 'btn btn-ghost profile-logout', disabled: busy, onclick: () => logOut(session) }, 'Вийти'),
-          h('button', { type: 'button', class: 'btn btn-paper', disabled: busy, onclick: save }, busy ? 'Зачекайте…' : 'Зберегти')));
+          h('button', { type: 'button', class: 'btn btn-ghost profile-logout', disabled: busy, onclick: () => logOut(session) }, t('Вийти')),
+          h('button', { type: 'button', class: 'btn btn-paper', disabled: busy, onclick: save }, busy ? t('Зачекайте…') : t('Зберегти'))));
     }
 
     async function save() {
@@ -171,10 +172,10 @@ export function render(_params, root, store, session, userHistory, pilot) {
         }
         await session.saveProfile(draft);
         draft = null;
-        notify('Профіль збережено');
+        notify(t('Профіль збережено'));
       } catch (e) {
         if (e.code === 'invalid-profile') errors = e.errors;
-        else notify('Не вдалося зберегти профіль — перевірте інтернет', { kind: 'error' });
+        else notify(t('Не вдалося зберегти профіль — перевірте інтернет'), { kind: 'error' });
       } finally {
         busy = false;
         if (draft) draw();
@@ -194,19 +195,19 @@ export function render(_params, root, store, session, userHistory, pilot) {
             h('span', { class: 'profile-email' }, user.email))),
         box),
       pushCard(session.service),
-      h('p', { class: 'profile-privacy' }, 'Хто бачить ваші дані й як їх видалити — у ',
-        h('a', { href: '#/privacy' }, 'Політиці конфіденційності'), '.'),
+      h('p', { class: 'profile-privacy' }, t('Хто бачить ваші дані й як їх видалити — у '),
+        h('a', { href: '#/privacy' }, t('Політиці конфіденційності')), '.'),
       resetLink());
     const sections = [
-      ['account', 'Профіль', account],
-      ['bookings', 'Мої бронювання', pilotBox],
-      ['chats', 'Чати', chatsBox],
-      ['charges', 'Історія зарядок', chargesBox],
+      ['account', t('Профіль'), account],
+      ['bookings', t('Мої бронювання'), pilotBox],
+      ['chats', t('Чати'), chatsBox],
+      ['charges', t('Історія зарядок'), chargesBox],
     ];
-    const menu = h('nav', { class: 'cabinet-menu card', 'aria-label': 'Меню особистого кабінету' });
+    const menu = h('nav', { class: 'cabinet-menu card', 'aria-label': t('Меню особистого кабінету') });
     const content = h('div', { class: 'cabinet-content' });
     // «Мої точки» (кабінет господаря) — пункт меню-посилання; з шапки його прибрано, тепер він тут.
-    const myPoints = h('a', { class: 'cabinet-menu-item', href: '#/host' }, 'Мої точки');
+    const myPoints = h('a', { class: 'cabinet-menu-item', href: '#/host' }, t('Мої точки'));
     const items = sections.map(([id, label, body]) => {
       const panel = h('div', { id: `cabinet-${id}` }, body);
       const button = h('button', {
@@ -229,7 +230,7 @@ export function render(_params, root, store, session, userHistory, pilot) {
     }
     showSection();
     root.replaceChildren(h('div', { class: 'container cabinet-page' },
-      h('h1', {}, 'Особистий кабінет'),
+      h('h1', {}, t('Особистий кабінет')),
       h('div', { class: 'cabinet-layout' }, menu, content)));
   }
 
