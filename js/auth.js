@@ -4,6 +4,7 @@
 // AuthService: onUser(cb), loadProfile(uid), saveProfile(uid, {name, role}, {create}),
 //   signUpWithPassword, signInWithPassword, sendLoginCode, verifyLoginCode,
 //   sendResetCode, resetPassword, signOut; помилки — { code: 'auth/…' }.
+import { t } from './i18n.js';
 import { DEMO_GUEST_NAME } from './data.js';
 
 const ROLES = ['guest', 'host'];
@@ -31,7 +32,7 @@ const MESSAGES = {
 const failure = (code, extra = {}) => Object.assign(new Error(code), { code, ...extra });
 
 export function authErrorMessage(code) {
-  return code in MESSAGES ? MESSAGES[code] : FALLBACK_MESSAGE;
+  return t(code in MESSAGES ? MESSAGES[code] : FALLBACK_MESSAGE);
 }
 
 export function validateProfile({ name, role } = {}) {
@@ -39,7 +40,7 @@ export function validateProfile({ name, role } = {}) {
   const errors = {};
   if (!value.name) errors.name = 'Вкажіть ім\'я';
   else if (value.name.length > 60) errors.name = 'Ім\'я — до 60 символів';
-  if (!ROLES.includes(role)) errors.role = 'Оберіть, для чого вам WattWay';
+  if (!ROLES.includes(role)) errors.role = t('Оберіть, для чого вам WattWay');
   return { ok: Object.keys(errors).length === 0, errors, value };
 }
 

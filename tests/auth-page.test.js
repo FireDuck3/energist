@@ -1,5 +1,7 @@
 import { test, eq } from './runner.js';
 import { signupPage, loginPage } from '../js/views/auth-page.js';
+import { authErrorMessage } from '../js/auth.js';
+import { setLang } from '../js/i18n.js';
 
 const signedOut = () => ({
   getState: () => ({ status: 'signedOut', user: null, profile: null }),
@@ -22,3 +24,18 @@ for (const [name, page, active, submit] of [['реєстрація', signupPage,
     } finally { cleanup?.(); }
   });
 }
+
+test('вхід і реєстрація англійською: жодного українського слова; помилки — англійською', () => {
+  setLang('en');
+  try {
+    for (const page of [loginPage, signupPage]) {
+      const root = document.createElement('div');
+      const cleanup = page({}, root, null, signedOut());
+      const text = [root.textContent, ...[...root.querySelectorAll('[placeholder], [aria-label], [title], [alt]')]
+        .flatMap((el) => [el.placeholder, el.getAttribute('aria-label'), el.title, el.alt])].join(' ');
+      cleanup?.();
+      eq(text.match(/[а-яіїєґ]+/gi), null);
+    }
+    eq(/[а-яіїєґ]/i.test(authErrorMessage('auth/email-rate-limit')), false);
+  } finally { setLang('uk'); }
+});

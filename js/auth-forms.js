@@ -2,6 +2,7 @@
 // ці повідомлення лише рятують від зайвого запиту. Правила email, пароля й імен — у credentials.js.
 import { validateProfile } from './auth.js';
 import { validateCredentials } from './credentials.js';
+import { t } from './i18n.js';
 
 // Новий акаунт створюється лише після згоди з Політикою конфіденційності (js/views/privacy.js, consentField).
 export const CONSENT_ERROR = 'Щоб створити акаунт, погодьтеся з Політикою конфіденційності';
@@ -17,20 +18,20 @@ const inOrder = (errors) => Object.fromEntries(ORDER.filter((k) => errors[k]).ma
 export function validateLogin({ email, password } = {}) {
   const errors = {};
   const value = { email: String(email ?? '').trim().toLowerCase(), password: String(password ?? '') };
-  if (!value.email) errors.email = 'Вкажіть email';
-  else if (validateCredentials({ email: value.email, password: 'x' }).errors.email) errors.email = 'Невірний формат email';
-  if (!value.password) errors.password = 'Введіть пароль';
+  if (!value.email) errors.email = t('Вкажіть email');
+  else if (validateCredentials({ email: value.email, password: 'x' }).errors.email) errors.email = t('Невірний формат email');
+  if (!value.password) errors.password = t('Введіть пароль');
   return { ok: Object.keys(errors).length === 0, errors, value };
 }
 
 export function validateSignup({ firstName, lastName, email, password, role, consent } = {}) {
   const base = validateCredentials({ firstName, lastName, email, password }, { signup: true });
   const errors = { ...base.errors };
-  if (!String(email ?? '').trim()) errors.email = 'Вкажіть email';
+  if (!String(email ?? '').trim()) errors.email = t('Вкажіть email');
   const value = { ...base.value, role };
   const profile = validateProfile({ name: 'x', role });
   if (profile.errors.role) errors.role = profile.errors.role;
-  if (consent !== true) errors.consent = CONSENT_ERROR;
+  if (consent !== true) errors.consent = t(CONSENT_ERROR);
   const ordered = inOrder(errors);
   return { ok: Object.keys(ordered).length === 0, errors: ordered, value };
 }
@@ -44,10 +45,10 @@ export const homePath = (role) => (role === 'host' ? '#/host' : '#/map');
 // Що запропонувати користувачу після помилки сервера (альтернативні сценарії User Flow).
 export function failureAdvice(code, mode) {
   if (code === 'auth/invalid-credential' && mode === 'signin') {
-    return { link: { label: 'Немає акаунта? Зареєструватися', to: '#/signup' } };
+    return { link: { label: t('Немає акаунта? Зареєструватися'), to: '#/signup' } };
   }
   if (code === 'auth/email-already-in-use') {
-    return { link: { label: 'Цей email уже є — увійти', to: '#/login' } };
+    return { link: { label: t('Цей email уже є — увійти'), to: '#/login' } };
   }
   if (code === 'auth/network-request-failed') return { demo: true };
   return {};
