@@ -19,6 +19,14 @@ export const TILES = {
   attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
 };
 
+// Карту не можна віддалити далі за всю Україну чи відтягти за її межі — інакше легко загубитись.
+// Рамка трохи ширша за межі імпорту станцій (UKRAINE_BBOX), щоб прикордонні точки не липли до краю.
+export const MAP_LIMITS = {
+  minZoom: 5,
+  maxBounds: [[43.3, 20.6], [53.4, 41.8]],
+  maxBoundsViscosity: 1,
+};
+
 // Пін-«пігулка» кольору джерела з ціною, як на Airbnb.
 export function spotPin(spot, { dimmed = false, selected = false } = {}) {
   const cls = ['pin', `pin-${spot.source}`, spotKind(spot) === 'demo' && 'pin-demo', dimmed && 'pin-dimmed', selected && 'pin-selected'].filter(Boolean).join(' ');
@@ -280,7 +288,7 @@ export function render(_params, root, store, session, userHistory, pilot) {
   let tilesLoaded = false;
 
   if (window.L) {
-    map = L.map(mapEl, { zoomControl: true, scrollWheelZoom: true, maxZoom: 19 }).setView(VINNYTSIA_CENTER, 13);
+    map = L.map(mapEl, { ...MAP_LIMITS, zoomControl: true, scrollWheelZoom: true, maxZoom: 19 }).setView(VINNYTSIA_CENTER, 13);
     stationLayer = (L.markerClusterGroup ? L.markerClusterGroup({ maxClusterRadius: 50, disableClusteringAtZoom: 18, chunkedLoading: true }) : L.layerGroup()).addTo(map);
     // На телефоні карта низька: popup не вищий за карту (довгий текст прокручується всередині),
     // і карта зсувається так, щоб popup було видно повністю. Інакше, щоб дочитати текст, людина
