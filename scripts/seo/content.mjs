@@ -4,6 +4,8 @@
 export const CONTENT_UPDATED = '2026-12-03';
 
 export const SUPPORT = { email: 'wattway.support@gmail.com', telegram: 'https://t.me/Artem_0_UA', telegramLabel: 'Telegram @Artem_0_UA' };
+// Теми контактної форми — ті самі ключі, що в server/templates.js (перевіряє tests/contact-mail.node.test.mjs).
+export const CONTACT_TOPICS = { booking: 'Бронювання', spot: 'Точка зарядки', partnership: 'Співпраця', other: 'Інше' };
 
 // Міста зі сторінками: центр і радіус, у якому станція вважається міською. Сторінка міста з'являється,
 // лише якщо в ньому щонайменше MIN_CITY_STATIONS станцій зі знімка.
@@ -146,6 +148,7 @@ export const PAGES = [
 </ul>
 <p>Про проблему з конкретною точкою зручніше повідомити кнопкою «Повідомити про проблему» на сторінці точки на <a href="/#/map">карті</a>.</p>
 `,
+    contactForm: true,
   },
 ];
 

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://wattway-mail.onrender.com; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <title>Контакти WattWay — підтримка користувачів</title>
   <meta name="description" content="Як зв&#39;язатися з командою WattWay: електронна пошта й Telegram підтримки. Питання про бронювання, точки зарядки й співпрацю.">
   <link rel="canonical" href="https://wattway.onrender.com/contacts/">
@@ -30,6 +30,7 @@
   <link rel="stylesheet" href="/css/seo.css">
   <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://wattway.onrender.com/#organization","name":"WattWay","url":"https://wattway.onrender.com/","logo":"https://wattway.onrender.com/assets/favicon.svg","email":"wattway.support@gmail.com","sameAs":["https://t.me/Artem_0_UA"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Головна","item":"https://wattway.onrender.com/"},{"@type":"ListItem","position":2,"name":"Контакти","item":"https://wattway.onrender.com/contacts/"}]}]}</script>
   <script type="module" src="/js/analytics-boot.js"></script>
+  <script type="module" src="/js/contact-form.js"></script>
 </head>
 <body class="seo-page">
   <header class="site-header">
@@ -59,6 +60,19 @@
 </ul>
 <p>Про проблему з конкретною точкою зручніше повідомити кнопкою «Повідомити про проблему» на сторінці точки на <a href="/#/map">карті</a>.</p>
 
+<h2 id="contact-form-title">Написати нам</h2>
+<form class="wizard-body contact-form" data-contact-form data-endpoint="https://wattway-mail.onrender.com/api/contact" novalidate aria-labelledby="contact-form-title">
+  <label class="form-field"><span class="field-label">Ім'я</span><input class="input" name="name" autocomplete="name" required minlength="2" maxlength="100" aria-describedby="cf-name-error"><span class="field-error" id="cf-name-error" data-error-for="name" hidden></span></label>
+  <label class="form-field"><span class="field-label">Email</span><input class="input" type="email" name="email" autocomplete="email" required maxlength="254" aria-describedby="cf-email-error"><span class="field-error" id="cf-email-error" data-error-for="email" hidden></span></label>
+  <label class="form-field"><span class="field-label">Тема</span><select class="input" name="topic" aria-describedby="cf-topic-error"><option value="booking">Бронювання</option><option value="spot">Точка зарядки</option><option value="partnership">Співпраця</option><option value="other">Інше</option></select><span class="field-error" id="cf-topic-error" data-error-for="topic" hidden></span></label>
+  <label class="form-field"><span class="field-label">Повідомлення</span><textarea class="input" name="message" rows="5" required minlength="10" maxlength="3000" aria-describedby="cf-message-error"></textarea><span class="field-error" id="cf-message-error" data-error-for="message" hidden></span></label>
+  <div class="sr-only" aria-hidden="true"><label>Не заповнюйте <input name="contact_ref" tabindex="-1" autocomplete="off"></label></div>
+  <p class="form-error" data-contact-error role="alert" hidden></p>
+  <p class="saved-banner" data-contact-success role="status" tabindex="-1" hidden></p>
+  <p class="hint" data-contact-wait role="status" hidden></p>
+  <div class="wizard-actions"><button class="btn btn-primary" type="submit">Надіслати</button></div>
+  <p class="hint">Відповімо на вказаний email. Дані з форми використовуємо лише для відповіді на звернення.</p>
+</form>
     </article>
   </main>
   <footer class="site-footer">

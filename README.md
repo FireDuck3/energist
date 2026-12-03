@@ -88,6 +88,8 @@ Static Site `wattway` на Render з публічного репозиторію
 
 Карта — тайли OpenStreetMap, тож на пітчі потрібен інтернет. Без нього список точок і всі сценарії працюють, замість карти буде підказка.
 
+**Контактна форма й пошта (Brevo).** Форма на `/contacts/` (`js/contact-form.js`) шле звернення на окремий Render Web Service `wattway-mail` з папки `server/` (Node без залежностей): Root Directory `server`, Build Command порожня, Start Command `node index.js`, Health Check Path `/health`. Змінні — у Render → Environment (перелік — [.env.example](.env.example)); секрети лише там. Перевірка SMTP після деплою: `https://wattway-mail.onrender.com/health/smtp`. Адресу сервісу в CSP і формі задає `CONTACT_API_URL` під час збірки сторінок. Тести: `node --test tests/contact-mail.node.test.mjs`.
+
 ## SEO: статичні сторінки, sitemap, аналітика
 
 Застосунок живе на hash-адресах (`#/map`, `#/spot/…`), які пошуковики не індексують окремо. Тому поруч лежать звичайні HTML-сторінки, які генерує `scripts/seo/build.mjs`:

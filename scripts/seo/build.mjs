@@ -4,14 +4,15 @@
 //   SITE_URL                  — адреса сайту, за замовчуванням https://wattway.onrender.com (для власного домену змініть);
 //   GOOGLE_SITE_VERIFICATION  — код мета-тегу Google Search Console (лише значення content);
 //   GA4_MEASUREMENT_ID        — ідентифікатор Google Analytics 4 (G-XXXXXXX); без нього аналітика не вантажиться;
-//   STATIONS_SNAPSHOT_URL     — знімок публічних станцій (за замовчуванням публічний бакет Supabase).
+//   STATIONS_SNAPSHOT_URL     — знімок публічних станцій (за замовчуванням публічний бакет Supabase);
+//   CONTACT_API_URL           — адреса поштового сервісу для форми на /contacts/ (server/, окремий Web Service на Render).
 // Пише в корінь сайту: charging-stations/, how-it-works/, for-hosts/, faq/, about/, contacts/, blog/,
 // 404.html, sitemap.xml, robots.txt, js/analytics-config.js і блоки між позначками seo: в index.html.
 import { readFile, writeFile, mkdir, rm } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expandSnapshot } from '../sync-stations/snapshot.js';
-import { PAGES, ARTICLES, CITIES, MIN_CITY_STATIONS, CONNECTOR_LABELS, CONTENT_UPDATED, SUPPORT } from './content.mjs';
+import { PAGES, ARTICLES, CITIES, MIN_CITY_STATIONS, CONNECTOR_LABELS, CONTENT_UPDATED, SUPPORT, CONTACT_TOPICS } from './content.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SITE = (process.env.SITE_URL || 'https://wattway.onrender.com').replace(/\/+$/, '');
@@ -20,7 +21,9 @@ const GA4 = (process.env.GA4_MEASUREMENT_ID || '').trim();
 const SNAPSHOT_URL = process.env.STATIONS_SNAPSHOT_URL
   || 'https://yxbpobiipcdazwnshime.supabase.co/storage/v1/object/public/public-data/stations-v1.json';
 const SUPABASE = 'https://yxbpobiipcdazwnshime.supabase.co';
+const CONTACT_API = process.env.CONTACT_API_URL || 'https://wattway-mail.onrender.com/api/contact';
 if (GA4 && !/^G-[A-Z0-9]{4,}$/.test(GA4)) throw new Error(`GA4_MEASUREMENT_ID має вигляд G-XXXXXXX, отримано «${GA4}»`);
+if (!/^(https:\/\/|http:\/\/localhost[:/])/.test(CONTACT_API)) throw new Error(`CONTACT_API_URL має починатися з https://, отримано «${CONTACT_API}»`);
 if (VERIFY && !/^[\w-]{10,}$/.test(VERIFY)) throw new Error('GOOGLE_SITE_VERIFICATION — лише значення атрибута content');
 
 // ---------- Дрібні помічники ----------
@@ -59,11 +62,11 @@ async function logoMark() {
 }
 
 // ---------- CSP: та сама політика, що в index.html, плюс Google Analytics, якщо він увімкнений ----------
-export function csp({ app }) {
+export function csp({ app, connectExtra = '' }) {
   const ga = GA4 ? { script: ' https://www.googletagmanager.com', connect: ' https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com', img: ' https://*.google-analytics.com https://*.googletagmanager.com' } : { script: '', connect: '', img: '' };
   const img = app ? `'self' data: blob: https://tile.openstreetmap.org ${SUPABASE}` : `'self' data:`;
   const connect = app ? `'self' ${SUPABASE} wss://${SUPABASE.replace('https://', '')}` : `'self'`;
-  return `default-src 'self'; script-src 'self'${ga.script}; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src ${img}${ga.img}; connect-src ${connect}${ga.connect}; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'`;
+  return `default-src 'self'; script-src 'self'${ga.script}; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src ${img}${ga.img}; connect-src ${connect}${connectExtra && ` ${connectExtra}`}${ga.connect}; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'`;
 }
 
 // ---------- Спільні метадані ----------
@@ -105,14 +108,14 @@ const crumbsHtml = (items) => `<nav class="seo-crumbs" aria-label="Навіга�
 const NAV = [['/#/map', 'Карта'], ['/charging-stations/', 'Зарядні станції'], ['/for-hosts/', 'Власникам станцій'], ['/how-it-works/', 'Як це працює'], ['/faq/', 'Питання'], ['/blog/', 'Блог']];
 export const FOOTER_LINKS = [['/charging-stations/', 'Зарядні станції України'], ['/how-it-works/', 'Як працює WattWay'], ['/for-hosts/', 'Власникам станцій'], ['/faq/', 'Поширені запитання'], ['/blog/', 'Блог'], ['/about/', 'Про нас'], ['/contacts/', 'Контакти']];
 
-function layout({ title, description, path, h1, body, crumbs, schema = [], type, noindex, mark }) {
+function layout({ title, description, path, h1, body, crumbs, schema = [], type, noindex, mark, contactForm }) {
   const graph = { '@context': 'https://schema.org', '@graph': [ORG, ...(crumbs ? [breadcrumbs(crumbs)] : []), ...schema] };
   return `<!doctype html>
 <html lang="uk">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="${csp({ app: false })}">
+  <meta http-equiv="Content-Security-Policy" content="${csp({ app: false, connectExtra: contactForm ? new URL(CONTACT_API).origin : '' })}">
   ${headMeta({ title, description, path, type, noindex })}
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
   <meta name="theme-color" content="#CFEDD8">
@@ -122,7 +125,7 @@ function layout({ title, description, path, h1, body, crumbs, schema = [], type,
   <link rel="stylesheet" href="/css/styles.css">
   <link rel="stylesheet" href="/css/seo.css">
   <script type="application/ld+json">${json(graph)}</script>
-  <script type="module" src="/js/analytics-boot.js"></script>
+  <script type="module" src="/js/analytics-boot.js"></script>${contactForm ? '\n  <script type="module" src="/js/contact-form.js"></script>' : ''}
 </head>
 <body class="seo-page">
   <header class="site-header">
@@ -135,7 +138,7 @@ function layout({ title, description, path, h1, body, crumbs, schema = [], type,
     ${crumbs ? crumbsHtml(crumbs) : ''}
     <article class="seo-article">
       <h1>${esc(h1)}</h1>
-      ${body}
+      ${body}${contactForm ? contactFormHtml() : ''}
     </article>
   </main>
   <footer class="site-footer">
@@ -152,6 +155,26 @@ function layout({ title, description, path, h1, body, crumbs, schema = [], type,
 </body>
 </html>
 `;
+}
+
+// Контактна форма: надсилає js/contact-form.js на поштовий сервіс; без JS лишаються email і Telegram вище.
+const field = (name, label, control) => `
+  <label class="form-field"><span class="field-label">${label}</span>${control}<span class="field-error" id="cf-${name}-error" data-error-for="${name}" hidden></span></label>`;
+function contactFormHtml() {
+  return `
+<h2 id="contact-form-title">Написати нам</h2>
+<form class="wizard-body contact-form" data-contact-form data-endpoint="${esc(CONTACT_API)}" novalidate aria-labelledby="contact-form-title">${
+  field('name', "Ім'я", '<input class="input" name="name" autocomplete="name" required minlength="2" maxlength="100" aria-describedby="cf-name-error">')}${
+  field('email', 'Email', '<input class="input" type="email" name="email" autocomplete="email" required maxlength="254" aria-describedby="cf-email-error">')}${
+  field('topic', 'Тема', `<select class="input" name="topic" aria-describedby="cf-topic-error">${Object.entries(CONTACT_TOPICS).map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join('')}</select>`)}${
+  field('message', 'Повідомлення', '<textarea class="input" name="message" rows="5" required minlength="10" maxlength="3000" aria-describedby="cf-message-error"></textarea>')}
+  <div class="sr-only" aria-hidden="true"><label>Не заповнюйте <input name="contact_ref" tabindex="-1" autocomplete="off"></label></div>
+  <p class="form-error" data-contact-error role="alert" hidden></p>
+  <p class="saved-banner" data-contact-success role="status" tabindex="-1" hidden></p>
+  <p class="hint" data-contact-wait role="status" hidden></p>
+  <div class="wizard-actions"><button class="btn btn-primary" type="submit">Надіслати</button></div>
+  <p class="hint">Відповімо на вказаний email. Дані з форми використовуємо лише для відповіді на звернення.</p>
+</form>`;
 }
 
 // ---------- Дані станцій ----------

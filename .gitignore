@@ -1,0 +1,5 @@
+# Секрети: лише .env.example потрапляє в git
+.env
+.env.*
+!.env.example
+node_modules/
