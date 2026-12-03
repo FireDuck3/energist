@@ -25,6 +25,28 @@ for (const [name, page, active, submit] of [['реєстрація', signupPage,
   });
 }
 
+test('сторінка входу: «Забули пароль?» і «Увійти без пароля» відкривають вікно з кодом; без листів із кодом посилань немає', () => {
+  const links = (page, service) => {
+    const root = document.createElement('div');
+    const cleanup = page({}, root, null, { ...signedOut(), service });
+    const found = [...root.querySelectorAll('.auth-links .link-btn')].map((b) => b.textContent);
+    cleanup?.();
+    return found;
+  };
+  eq(links(loginPage, { signInWithGoogle() {}, emailCodes: true }), ['Забули пароль?', 'Увійти без пароля']);
+  eq(links(signupPage, { signInWithGoogle() {}, emailCodes: true }), ['Увійти без пароля']);
+  eq(links(loginPage, { signInWithGoogle() {}, emailCodes: false }), []);
+
+  const root = document.createElement('div');
+  const cleanup = loginPage({}, root, null, { ...signedOut(), service: { signInWithGoogle() {}, emailCodes: true } });
+  try {
+    root.querySelector('.auth-links .link-btn').click();
+    const modal = document.querySelector('.modal-overlay');
+    eq(modal?.querySelector('h2')?.textContent, 'Зміна пароля');
+    modal.querySelector('.modal-close').click();
+  } finally { cleanup?.(); }
+});
+
 test('вхід і реєстрація англійською: жодного українського слова; помилки — англійською', () => {
   setLang('en');
   try {

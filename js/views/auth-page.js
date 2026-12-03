@@ -9,6 +9,7 @@ import { notify } from '../notifications.js';
 import { authErrorMessage } from '../auth.js';
 import { validateLogin, validateSignup, displayName, homePath, failureAdvice } from '../auth-forms.js';
 import { privacyNote, consentField } from './privacy.js';
+import { openAuthModal } from './auth-modal.js';
 
 const ROLES = [['guest', 'plug', 'Шукаю зарядку'], ['host', 'sun', 'Маю енергію для продажу']];
 const TEXT = {
@@ -109,11 +110,19 @@ function renderAuthPage(mode, root, session) {
       h('button', { type: 'button', class: 'btn btn-secondary btn-lg btn-block auth-google', disabled: st.busy, onclick: googleSignIn },
         t('Увійти через Google'))];
 
+    // «Забули пароль?» і вхід кодом — у вікні входу (auth-modal.js), де весь сценарій із кодом з листа.
+    // Без листів із кодом (emailCodes: false у supabase-config.js) посилань немає.
+    const codeLink = (label, m) => h('button', { type: 'button', class: 'link-btn', disabled: st.busy,
+      onclick: () => openAuthModal(session, { mode: m }) }, t(label));
+    const codeLinks = session.service && session.service.emailCodes !== false
+      ? [h('div', { class: 'auth-links' }, !signup && codeLink('Забули пароль?', 'reset'), codeLink('Увійти без пароля', 'code'))] : [];
+
     card.replaceChildren(
       h('div', { class: 'auth-brand' }, logoMark()),
       h('h1', { class: 'sr-only' }, t(text.title)), // у макеті заголовка немає — його роль виконує перемикач
       authTabs(mode),
       form,
+      ...codeLinks,
       ...(google || []),
       ...(signup ? [] : [privacyNote()])); // при реєстрації посилання вже є в чекбоксі згоди
     const bad = card.querySelector('[aria-invalid="true"]');

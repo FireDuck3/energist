@@ -57,7 +57,7 @@ py tests/serve.py 8420
 - Таблиця профілів і правила — `supabase/schema.sql` (виконується в Supabase → SQL Editor).
 - Увесь код, що говорить із Supabase, — у `js/supabase.js`; логіка сесії — у `js/auth.js` (тести в `tests/auth.test.js`).
 - Підтвердження пошти вимкнено: реєстрація паролем миттєва.
-- **Вхід кодом з пошти і «Забули пароль?»** вимкнені (`emailCodes: false`), бо вбудована пошта Supabase не дає змінити шаблони листів. Щоб увімкнути: підключити власний SMTP (напр., Brevo) у Authentication → Emails → SMTP Settings; у шаблонах «Magic link or OTP» і «Reset password» написати текст з `{{ .Token }}` (без посилань); поставити `emailCodes: true`.
+- **Вхід кодом з пошти і «Забули пароль?»** працюють через власний SMTP: Supabase → Authentication → Emails → SMTP Settings — Brevo (`smtp-relay.brevo.com`, порт 587, логін і SMTP-ключ із Brevo → SMTP & API). Шаблони «Magic link» і «Reset password» містять лише код `{{ .Token }}` (6 цифр, без посилань). Якщо SMTP вимкнути — поставте `emailCodes: false` у `js/supabase-config.js`, інакше кнопки ведуть у нікуди.
 - Безкоштовний проєкт засинає після тижня без запитів — щодня його «будить» `.github/workflows/keepalive.yml`.
 - Без інтернету вікно входу пропонує «Продовжити в демо-режимі».
 
@@ -88,7 +88,7 @@ Static Site `wattway` на Render з публічного репозиторію
 
 Карта — тайли OpenStreetMap, тож на пітчі потрібен інтернет. Без нього список точок і всі сценарії працюють, замість карти буде підказка.
 
-**Контактна форма й пошта (Brevo).** Форма на `/contacts/` (`js/contact-form.js`) шле звернення на окремий Render Web Service `wattway-mail` з папки `server/` (Node без залежностей): Root Directory `server`, Build Command порожня, Start Command `node index.js`, Health Check Path `/health`. Змінні — у Render → Environment (перелік — [.env.example](.env.example)); секрети лише там. Перевірка SMTP після деплою: `https://wattway-mail.onrender.com/health/smtp`. Адресу сервісу в CSP і формі задає `CONTACT_API_URL` під час збірки сторінок. Тести: `node --test tests/contact-mail.node.test.mjs`.
+**Контактна форма й пошта (Brevo).** Форма на `/contacts/` (`js/contact-form.js`) шле звернення на окремий Render Web Service `wattway-mail` з папки `server/` (Node без залежностей): Root Directory `server`, Build Command `npm install`, Start Command `node index.js`, Health Check Path `/health`. Змінні — у Render → Environment (перелік — [.env.example](.env.example)); секрети лише там. Перевірка SMTP після деплою: `https://wattway-mail.onrender.com/health/smtp`. Адресу сервісу в CSP і формі задає `CONTACT_API_URL` під час збірки сторінок. Тести: `node --test tests/contact-mail.node.test.mjs`.
 
 ## SEO: статичні сторінки, sitemap, аналітика
 
