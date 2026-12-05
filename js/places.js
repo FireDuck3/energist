@@ -34,10 +34,12 @@ const RAW = [
 export const UA_CITIES = RAW.map(([name, lat, lng]) => ({ name, lat, lng }))
   .sort((a, b) => a.name.localeCompare(b.name, 'uk'));
 
-const BY_NAME = new Map(UA_CITIES.map((c) => [c.name.toLocaleLowerCase('uk'), c]));
+// Регістр, пробіли й вид апострофа (' ’ ʼ) не важливі.
+const key = (s) => String(s ?? '').trim().replace(/[’ʼ‘`]/g, "'").toLocaleLowerCase('uk');
+const BY_NAME = new Map(UA_CITIES.map((c) => [key(c.name), c]));
 
-// Центр міста за назвою з поля (регістр і пробіли не важливі), інакше null.
+// Центр міста за назвою з поля, інакше null.
 export function cityCenter(name) {
-  const city = BY_NAME.get(String(name ?? '').trim().toLocaleLowerCase('uk'));
+  const city = BY_NAME.get(key(name));
   return city ? [city.lat, city.lng] : null;
 }

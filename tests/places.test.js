@@ -16,6 +16,9 @@ test('населені пункти: усі обласні центри, без 
 test('cityCenter: знаходить місто без огляду на регістр і пробіли, інакше null', () => {
   eq(cityCenter(' львів '), [UA_CITIES.find((c) => c.name === 'Львів').lat, UA_CITIES.find((c) => c.name === 'Львів').lng]);
   eq(cityCenter('Вишенька'), null);
+  // Апостроф будь-який: у списку ASCII ', з клавіатури телефона — ’ або ʼ.
+  const kam = cityCenter("Кам'янське");
+  eq([cityCenter('Кам’янське'), cityCenter('Камʼянське')], [kam, kam]);
   eq(cityCenter(''), null);
   eq(cityCenter(undefined), null);
 });
