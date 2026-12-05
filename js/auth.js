@@ -6,7 +6,7 @@
 //   sendResetCode, resetPassword, signOut; помилки — { code: 'auth/…' }.
 import { t } from './i18n.js';
 import { DEMO_GUEST_NAME } from './data.js';
-import { isPersonName, NAME_CHARS_ERROR } from './credentials.js';
+import { isPersonName, normalizePersonName, NAME_CHARS_ERROR } from './credentials.js';
 
 const ROLES = ['guest', 'host'];
 const FALLBACK_MESSAGE = 'Щось пішло не так. Спробуйте ще раз';
@@ -37,7 +37,7 @@ export function authErrorMessage(code) {
 }
 
 export function validateProfile({ name, role } = {}) {
-  const value = { name: String(name ?? '').trim(), role };
+  const value = { name: normalizePersonName(name), role };
   const errors = {};
   if (!value.name) errors.name = t('Вкажіть ім\'я');
   else if (value.name.length > 60) errors.name = t('Ім\'я — до 60 символів');

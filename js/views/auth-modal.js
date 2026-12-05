@@ -3,7 +3,7 @@
 import { track } from '../analytics.js';
 import { h, openModal } from '../ui.js';
 import { logoMark, icon, withIcon } from '../icons.js';
-import { checkedCredentials } from '../credentials.js';
+import { checkedCredentials, cleanPersonName } from '../credentials.js';
 import { authErrorMessage } from '../auth.js';
 import { t } from '../i18n.js';
 import { privacyNote, consentField } from './privacy.js';
@@ -73,7 +73,7 @@ export function openAuthModal(session, { reason = '', mode, error = null } = {})
   const unsubscribe = session.subscribe(() => { if (!st.busy) sync(); });
 
   function switchTo(mode) {
-    if (mode === 'profile' && !st.name) st.name = String(session.getState().user?.name ?? '').slice(0, 60);
+    if (mode === 'profile' && !st.name) st.name = cleanPersonName(session.getState().user?.name); // ім'я з Google — без цифр і символів
     Object.assign(st, { mode, error: '', errorCode: '', fieldErrors: {} });
     render();
   }
@@ -258,7 +258,7 @@ export function openAuthModal(session, { reason = '', mode, error = null } = {})
     modal.body.querySelector('input:not([disabled])')?.focus();
   }
 
-  if (st.mode === 'profile' && !st.name) st.name = String(session.getState().user?.name ?? '').slice(0, 60);
+  if (st.mode === 'profile' && !st.name) st.name = cleanPersonName(session.getState().user?.name); // ім'я з Google — без цифр і символів
   current = { switchTo };
   render();
 }

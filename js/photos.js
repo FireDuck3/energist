@@ -14,7 +14,8 @@ export function checkPhotos(files, existingCount, { beforeResize = false } = {})
     if (!PHOTO_LIMITS.types.includes(f.type)) {
       errors.push(t('«{name}»: непідтримуваний формат — лише JPEG, PNG або WebP.', { name: f.name }));
     } else if (f.size > (beforeResize ? ORIGINAL_MAX_BYTES : PHOTO_LIMITS.bytes)) {
-      errors.push(t('«{name}»: файл завеликий — до 2 МБ.', { name: f.name }));
+      const mb = (beforeResize ? ORIGINAL_MAX_BYTES : PHOTO_LIMITS.bytes) / 1024 / 1024;
+      errors.push(t('«{name}»: файл завеликий — до {mb} МБ.', { name: f.name, mb }));
     } else if (existingCount + ok.length >= PHOTO_LIMITS.max) {
       errors.push(t('«{name}»: не більше {max} фото на точку.', { name: f.name, max: PHOTO_LIMITS.max }));
     } else {

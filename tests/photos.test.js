@@ -14,6 +14,8 @@ test('checkPhotos: формат, розмір і ліміт кількості',
 
 test('checkPhotos: великий файл до стискання допускається, якщо стиснення ще попереду', () => {
   eq(checkPhotos([file('image/jpeg', 8 * 1024 * 1024)], 0, { beforeResize: true }).ok.length, 1);
+  // А завеликий оригінал — повідомлення про ліміт до стискання (25 МБ), не про 2 МБ.
+  eq(checkPhotos([file('image/jpeg', 30 * 1024 * 1024, 'huge.jpg')], 0, { beforeResize: true }).errors[0].includes('25 МБ'), true);
 });
 
 // Фото з шуму (не стискається): 1600×1200 у PNG — понад 7 МБ, як фото, збережене телефоном у PNG.

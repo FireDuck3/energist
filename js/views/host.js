@@ -1,5 +1,5 @@
 // Кабінет господаря — шлях Олега.
-import { nameInitial } from '../credentials.js';
+import { nameInitial, normalizePersonName } from '../credentials.js';
 import { h, openModal, formatDate, stars, spotCover, decimal } from '../ui.js';
 import { t, tPlural, getLang } from '../i18n.js';
 import { notify } from '../notifications.js';
@@ -200,7 +200,7 @@ export function openAddSpot(store, hostName, publish, existing = null, { pilot =
     h('div', { class: 'form-grid' },
       field(req('Назва'), textInput(input.title, (v) => { input.title = v; }, { maxlength: 100, placeholder: 'Напр.: Сонячний дах на Вишеньці' }), 'title'),
       field(req('Населений пункт'), textInput(input.district, (v) => { input.district = v; showCity(v); },
-        { maxlength: 60, list: 'district-list', placeholder: 'Напр.: Вінниця, Вишенька' }), 'district'),
+        { maxlength: 60, list: 'district-list', placeholder: 'Напр.: Київ, Львів, Вінниця' }), 'district'),
       h('datalist', { id: 'district-list' }, UA_CITIES.map((x) => h('option', { value: x.name })))),
     field(req('Короткий опис СЕС'), textArea(d.description, (v) => setDetail('description', v),
       { maxlength: 500, placeholder: 'Напр.: панелі на даху приватного будинку, працює з 2023 року' }), 'description'),
@@ -372,13 +372,15 @@ export function openAddSpot(store, hostName, publish, existing = null, { pilot =
     try {
       if (live) {
         const phone = validatePhone(contact.phone).phone;
-        const changed = avatarBlob || ['firstName', 'lastName'].some((k) => (contact[k] ?? '').trim() !== (initialContact[k] ?? '').trim())
+        const firstName = normalizePersonName(contact.firstName);
+        const lastName = normalizePersonName(contact.lastName);
+        const changed = avatarBlob || firstName !== normalizePersonName(initialContact.firstName)
+          || lastName !== normalizePersonName(initialContact.lastName)
           || phone !== validatePhone(initialContact.phone).phone;
         if (changed) {
           try {
-            const avatarPath = await pilot.saveHostContact({ firstName: contact.firstName.trim(), lastName: contact.lastName.trim(),
-              phone, avatarPath: contact.avatarPath }, avatarBlob);
-            savedContact = { uid: user?.uid, firstName: contact.firstName.trim(), lastName: contact.lastName.trim(), phone: contact.phone, avatarPath,
+            const avatarPath = await pilot.saveHostContact({ firstName, lastName, phone, avatarPath: contact.avatarPath }, avatarBlob);
+            savedContact = { uid: user?.uid, firstName, lastName, phone: contact.phone, avatarPath,
               channels: [...(initialContact.channels ?? [])] };
             Object.assign(initialContact, savedContact);
             contact.avatarPath = avatarPath;

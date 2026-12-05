@@ -223,6 +223,7 @@ test('validateProfile', () => {
   eq(validateProfile({ name: 'Ірина', role: 'admin' }).ok, false);
   eq(validateProfile({ name: '⁸Марат Сельник', role: 'guest' }).ok, false);
   eq(validateProfile({ name: "Мар'яна Коваль-Сидоренко", role: 'guest' }).ok, true);
+  eq(validateProfile({ name: 'Мар‘яна  Олекса́ндрівна', role: 'guest' }).value.name, "Мар'яна Олександрівна");
 });
 
 test('authErrorMessage', () => {

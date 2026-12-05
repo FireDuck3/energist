@@ -687,7 +687,7 @@ export const EN = {
   'Назва': 'Name',
   'Напр.: Сонячний дах на Вишеньці': 'E.g.: Solar roof in Vyshenka',
   'Населений пункт': 'Town or district',
-  'Напр.: Вінниця, Вишенька': 'E.g.: Vinnytsia, Vyshenka',
+  'Напр.: Київ, Львів, Вінниця': 'E.g.: Kyiv, Lviv, Vinnytsia',
   'Короткий опис СЕС': 'Short description of the solar station',
   'Напр.: панелі на даху приватного будинку, працює з 2023 року': 'E.g.: panels on a private house roof, running since 2023',
   'Координати': 'Location',
@@ -789,7 +789,7 @@ export const EN = {
   'Оберіть розетку або USB': 'Choose a socket or USB',
   'Оберіть тип паркування': 'Choose the parking type',
   '«{name}»: непідтримуваний формат — лише JPEG, PNG або WebP.': '“{name}”: unsupported format — JPEG, PNG or WebP only.',
-  '«{name}»: файл завеликий — до 2 МБ.': '“{name}”: file is too large — up to 2 MB.',
+  '«{name}»: файл завеликий — до {mb} МБ.': '“{name}”: file is too large — up to {mb} MB.',
   '«{name}»: не більше {max} фото на точку.': '“{name}”: no more than {max} photos per spot.',
 
   // ---- Профіль і контакти господаря (js/host-profile.js, js/views/host-contacts.js) ----
