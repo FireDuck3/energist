@@ -8,7 +8,7 @@ chrome="/c/Program Files/Google/Chrome/Application/chrome.exe"
 profile="${TMPDIR:-/tmp}/energist-headless"
 
 dom=$("$chrome" --headless=new --disable-gpu --no-first-run --user-data-dir="$profile" \
-  --virtual-time-budget=15000 --dump-dom "$url" 2>/dev/null)
+  --virtual-time-budget=30000 --dump-dom "$url" 2>/dev/null)
 
 echo "$dom" | grep -oE '<li class="fail">[^<]*' | sed 's/<li class="fail">/  /' || true
 summary=$(echo "$dom" | grep -oE '<p id="summary">[^<]*' | sed 's/<p id="summary">//')

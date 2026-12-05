@@ -27,6 +27,8 @@ const CODES = {
 export function toAuthCode(error) {
   if (!error) return 'auth/unknown';
   if (error instanceof TypeError || error.status === 0) return 'auth/network-request-failed';
+  // GoTrue загортає виняток тригера sync_auth_user (недопустиме ім'я, 23514) у 500 «Database error saving new user».
+  if (/database error saving new user/i.test(error.message ?? '')) return 'auth/signup-rejected';
   return CODES[error.code] ?? 'auth/unknown';
 }
 
@@ -41,7 +43,8 @@ const fail = (error, code = toAuthCode(error)) => Object.assign(new Error(error?
 async function call(request) {
   let res;
   try { res = await request; } catch (e) { throw fail(e); }
-  // 23P01 — перетин бронювань, WW429 — ліміт, 23505 — дубль, 22023 — перевірка сервера: показуємо окремо.
+  // Ці коди бази зберігаємо як є (а не 'auth/unknown'), щоб викликач міг показати своє повідомлення:
+  // 23P01 — перетин бронювань, WW429 — ліміт, 23505 — дубль, 22023 — перевірка сервера (текст — у message).
   if (res.error) throw fail(res.error, ['23P01', 'WW429', '23505', '22023'].includes(res.error.code) ? res.error.code : responseCode(res));
   return res.data;
 }

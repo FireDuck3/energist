@@ -76,3 +76,15 @@ test('photoPath і scaledSize', () => {
   eq(scaledSize(800, 600), { width: 800, height: 600 });
   eq(PHOTO_LIMITS.max, 5);
 });
+
+test('resizeImage: прозора аватарка в JPEG — на білому тлі, а не на чорному', async () => {
+  const source = Object.assign(document.createElement('canvas'), { width: 64, height: 64, type: 'image/png' }); // повністю прозора
+  const original = HTMLCanvasElement.prototype.toBlob;
+  const seen = [];
+  HTMLCanvasElement.prototype.toBlob = function (cb, type, quality) {
+    if (this !== source) seen.push([type, [...this.getContext('2d').getImageData(0, 0, 1, 1).data]]);
+    return original.call(this, cb, type, quality);
+  };
+  try { await resizeImage(source, AVATAR_RESIZE); } finally { HTMLCanvasElement.prototype.toBlob = original; }
+  eq(seen[0], ['image/jpeg', [255, 255, 255, 255]]);
+});

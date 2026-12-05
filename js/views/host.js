@@ -1,10 +1,10 @@
 // Кабінет господаря — шлях Олега.
-import { nameInitial, normalizePersonName } from '../credentials.js';
+import { nameInitial } from '../credentials.js';
 import { h, openModal, formatDate, stars, spotCover, decimal } from '../ui.js';
 import { t, tPlural, getLang } from '../i18n.js';
 import { notify } from '../notifications.js';
 import { hostSummary, bookingHostAmount } from '../stats.js';
-import { validateSpotForm, validatePhone } from '../validate.js';
+import { validateSpotForm } from '../validate.js';
 import { formatUAH, formatKwh } from '../pricing.js';
 import { DEMO_HOST_ID, DEVICES, SOURCES, CONNECTORS, VINNYTSIA_CENTER, VOLTAGES, TERRITORIES,
   SES_TYPES, PARKING_TYPES, EVSE_CONNECTORS, SOCKET_CONNECTORS } from '../data.js';
@@ -18,6 +18,7 @@ import { hiddenNotice } from './hidden-notice.js';
 import { icon, iconSvg, withIcon } from '../icons.js';
 import { CONTACT_CHANNELS } from '../host-profile.js';
 import { UA_CITIES, cityCenter } from '../places.js';
+import { contactUpdate, contactSaveError } from '../host-contact.js';
 
 const WEEKDAY_NAMES = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд'];
 
@@ -371,12 +372,7 @@ export function openAddSpot(store, hostName, publish, existing = null, { pilot =
     const warnings = [];
     try {
       if (live) {
-        const phone = validatePhone(contact.phone).phone;
-        const firstName = normalizePersonName(contact.firstName);
-        const lastName = normalizePersonName(contact.lastName);
-        const changed = avatarBlob || firstName !== normalizePersonName(initialContact.firstName)
-          || lastName !== normalizePersonName(initialContact.lastName)
-          || phone !== validatePhone(initialContact.phone).phone;
+        const { changed, firstName, lastName, phone } = contactUpdate(initialContact, contact, avatarBlob);
         if (changed) {
           try {
             const avatarPath = await pilot.saveHostContact({ firstName, lastName, phone, avatarPath: contact.avatarPath }, avatarBlob);
@@ -387,7 +383,7 @@ export function openAddSpot(store, hostName, publish, existing = null, { pilot =
             avatarBlob = null;
           } catch (e) {
             console.error('saveHostContact failed', e); // справжня причина — для діагностики (Storage, RPC)
-            submitError.textContent = t('Не вдалося зберегти ваші контакти й фото. Спробуйте ще раз.');
+            submitError.textContent = contactSaveError(e);
             submitError.hidden = false;
             return;
           }
@@ -414,10 +410,11 @@ export function openAddSpot(store, hostName, publish, existing = null, { pilot =
           const paths = [];
           for (const file of photoFiles) {
             try {
-              const blob = await resizeImage(file);
-              if (blob.size > PHOTO_LIMITS.bytes) continue;
+              const blob = await resizeImage(file); // завжди ≤ 2 МБ, інакше photo/too-large
               paths.push(await pilot.uploadPhoto({ id }, blob, blob.type));
-            } catch { /* решта фото все одно збережеться */ }
+            } catch (e) {
+              console.error('photo upload failed', file.name, e); // решта фото все одно збережеться
+            }
           }
           try { if (paths.length) await pilot.setPhotos(id, paths); } catch { paths.length = 0; }
           if (paths.length < photoFiles.length) warnings.push(t('не всі фото вдалося завантажити — додайте їх кнопкою «Фото»'));
@@ -533,6 +530,7 @@ export function openPhotos(spot, pilot) {
           const blob = await resizeImage(file);
           uploaded.push({ path: await pilot.uploadPhoto(spot, blob, blob.type), url: URL.createObjectURL(blob) });
         } catch (e) {
+          console.error('photo upload failed', file.name, e);
           messages.push(e?.code === 'photo/too-large'
             ? t('«{name}»: навіть після стискання більше 2 МБ.', { name: file.name })
             : t('«{name}»: не вдалося завантажити.', { name: file.name }));

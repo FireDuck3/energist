@@ -31,3 +31,12 @@ test('словник: переклади непорожні; множина — 
     : !(typeof value === 'string' && value.trim()))).map(([key]) => key);
   eq(bad, []);
 });
+
+test('словник: кожен рядок t(\'…\') у коді має переклад в EN', async () => {
+  const code = [...await sources('../js/'), ...await sources('../js/views/')].join('\n');
+  const parts = new Set(Object.keys(EN).flatMap((key) => key.split('|')));
+  // Лише буквальні рядки: t('…') або t("…") без підстановок ${…}.
+  const literals = [...code.matchAll(/\bt\(\s*(['"])((?:\.|(?!\1)[^\\n])*)\1\s*[,)]/g)]
+    .map((m) => m[2].replaceAll(`\${m[1]}`, m[1]));
+  eq([...new Set(literals.filter((s) => !parts.has(s)))], []);
+});

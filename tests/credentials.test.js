@@ -62,3 +62,18 @@ test('login accepts legacy passwords; validation fails before transport', () => 
   try { checkedCredentials({ email: 'bad', password: '' }); } catch (e) { error = e; }
   eq(error.code, 'auth/invalid-input');
 });
+test('normalizePersonName: вузькі й нерозривні пробіли — звичайний пробіл, невидимі символи — геть', () => {
+  eq(normalizePersonName('Анна Марія'), 'Анна Марія');
+  eq(normalizePersonName('Анна  Марія'), 'Анна Марія');
+  eq(normalizePersonName('Мар​ат﻿'), 'Марат');
+  eq(isPersonName('Анна Марія'), false); // розрив рядка — недопустимий
+});
+test('cleanPersonName: U+FEFF зникає, як у базі (там він не пробіл)', () => {
+  eq(cleanPersonName('Марат﻿Сельник'), 'МаратСельник');
+  eq(cleanPersonName('Марат Сельник'), 'Марат Сельник');
+});
+test('nameInitial: одна літера, навіть коли велика форма довша', () => {
+  eq(nameInitial('ßtraße'), 'S');
+  eq(nameInitial('⁸Марат'), 'М');
+  eq(nameInitial(''), '?');
+});
