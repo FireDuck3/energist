@@ -6,7 +6,7 @@ import { notify } from '../notifications.js';
 import { hostSummary, bookingHostAmount } from '../stats.js';
 import { validateSpotForm, validatePhone } from '../validate.js';
 import { formatUAH, formatKwh } from '../pricing.js';
-import { DEMO_HOST_ID, DEVICES, SOURCES, CONNECTORS, VINNYTSIA_CENTER, SPOTS, VOLTAGES, TERRITORIES,
+import { DEMO_HOST_ID, DEVICES, SOURCES, CONNECTORS, VINNYTSIA_CENTER, VOLTAGES, TERRITORIES,
   SES_TYPES, PARKING_TYPES, EVSE_CONNECTORS, SOCKET_CONNECTORS } from '../data.js';
 import { spotRating } from '../filters.js';
 import { TILES, MAP_LIMITS, spotPin } from './map.js';
@@ -17,6 +17,7 @@ import { checkPhotos, resizeImage, PHOTO_LIMITS } from '../photos.js';
 import { hiddenNotice } from './hidden-notice.js';
 import { icon, iconSvg, withIcon } from '../icons.js';
 import { CONTACT_CHANNELS } from '../host-profile.js';
+import { UA_CITIES, cityCenter } from '../places.js';
 
 const WEEKDAY_NAMES = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд'];
 
@@ -28,7 +29,6 @@ const STATUS = {
   reviewed: ['Оплачено · є відгук', 'badge-ok'],
   declined: ['Відхилено', 'badge-muted'],
 };
-const DISTRICTS = [...new Set(SPOTS.map((s) => s.district))].sort((a, b) => a.localeCompare(b, 'uk'));
 const MONTH_NAMES = ['січень', 'лютий', 'березень', 'квітень', 'травень', 'червень', 'липень', 'серпень', 'вересень', 'жовтень', 'листопад', 'грудень'];
 
 // Мітки форми бувають рядком або масивом (req: «Назва *») — перекладаємо лише рядки.
@@ -198,9 +198,9 @@ export function openAddSpot(store, hostName, publish, existing = null, { pilot =
     h('legend', {}, live ? `2. ${t('Станція')}` : t('Станція')),
     h('div', { class: 'form-grid' },
       field(req('Назва'), textInput(input.title, (v) => { input.title = v; }, { maxlength: 100, placeholder: 'Напр.: Сонячний дах на Вишеньці' }), 'title'),
-      field(req('Населений пункт'), textInput(input.district, (v) => { input.district = v; },
+      field(req('Населений пункт'), textInput(input.district, (v) => { input.district = v; showCity(v); },
         { maxlength: 60, list: 'district-list', placeholder: 'Напр.: Вінниця, Вишенька' }), 'district'),
-      h('datalist', { id: 'district-list' }, DISTRICTS.map((x) => h('option', { value: x })))),
+      h('datalist', { id: 'district-list' }, UA_CITIES.map((x) => h('option', { value: x.name })))),
     field(req('Короткий опис СЕС'), textArea(d.description, (v) => setDetail('description', v),
       { maxlength: 500, placeholder: 'Напр.: панелі на даху приватного будинку, працює з 2023 року' }), 'description'),
     group(req('Координати'), [mapEl, coordsNote], 'location'),
@@ -302,6 +302,11 @@ export function openAddSpot(store, hostName, publish, existing = null, { pilot =
   // Точне місце власної точки не завантажилось (видно лише центр зони) — поки господар не клікнув
   // на карті, координат не надсилаємо, і сервер лишає справжні (див. update_pilot_spot).
   let moved = false;
+  // Нова точка: вибране зі списку місто — мінікарта переїжджає туди, поки господар не поставив мітку.
+  function showCity(name) {
+    const center = cityCenter(name);
+    if (center && map && !existing && !moved) map.setView(center, 13);
+  }
   function setPoint(lat, lng) {
     moved = true;
     input.lat = Math.round(lat * 10000) / 10000;
