@@ -31,16 +31,39 @@ export function scaledSize(width, height, maxWidth = PHOTO_LIMITS.width) {
   return { width: maxWidth, height: Math.round((height * maxWidth) / width) };
 }
 
-// PNG лишається PNG (прозорість), решта — JPEG 0.85.
-export async function resizeImage(file, { maxWidth = PHOTO_LIMITS.width } = {}) {
+// Аватарка: невелика й без прозорості — JPEG до 512 px (кілька десятків КБ).
+export const AVATAR_RESIZE = { maxWidth: 512, type: 'image/jpeg' };
+
+const encode = (canvas, type, quality) => new Promise((resolve, reject) =>
+  canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('resize failed'))), type, quality));
+
+// PNG лишається PNG (прозорість), решта — JPEG 0.85. Результат завжди вміщається в maxBytes (ліміт бакета):
+// PNG, що не вмістився (фото, збережене телефоном у PNG), перезберігаємо в JPEG; не вміщається й так —
+// помилка photo/too-large. Баг беты: аватарка-PNG понад 2 МБ → Storage 413, «Не вдалося зберегти контакти».
+export async function resizeImage(file, { maxWidth = PHOTO_LIMITS.width, maxBytes = PHOTO_LIMITS.bytes, type } = {}) {
   const bitmap = await createImageBitmap(file);
   const { width, height } = scaledSize(bitmap.width, bitmap.height, maxWidth);
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
-  canvas.getContext('2d').drawImage(bitmap, 0, 0, width, height);
-  bitmap.close?.();
-  const type = file.type === 'image/png' ? 'image/png' : 'image/jpeg';
-  return new Promise((resolve, reject) =>
-    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('resize failed'))), type, 0.85));
+  const ctx = canvas.getContext('2d');
+  const draw = (background) => {
+    ctx.clearRect(0, 0, width, height);
+    if (background) { ctx.fillStyle = background; ctx.fillRect(0, 0, width, height); } // JPEG без прозорості — інакше чорне тло
+    ctx.drawImage(bitmap, 0, 0, width, height);
+  };
+  try {
+    const wanted = type ?? (file.type === 'image/png' ? 'image/png' : 'image/jpeg');
+    draw(wanted === 'image/jpeg' ? '#fff' : null);
+    let blob = await encode(canvas, wanted, 0.85);
+    if (blob.size <= maxBytes) return blob;
+    if (wanted !== 'image/jpeg') draw('#fff');
+    for (const quality of wanted === 'image/jpeg' ? [0.7, 0.5] : [0.85, 0.7, 0.5]) {
+      blob = await encode(canvas, 'image/jpeg', quality);
+      if (blob.size <= maxBytes) return blob;
+    }
+    throw Object.assign(new Error('photo too large'), { code: 'photo/too-large' });
+  } finally {
+    bitmap.close?.();
+  }
 }

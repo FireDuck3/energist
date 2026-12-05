@@ -13,7 +13,7 @@ import { TILES, MAP_LIMITS, spotPin } from './map.js';
 import { hostRating, ratingLabel } from '../trust.js';
 import { signInPrompt } from './auth-modal.js';
 import { kyivNow, addDays, isoWeekday } from '../calendar.js';
-import { checkPhotos, resizeImage, PHOTO_LIMITS } from '../photos.js';
+import { checkPhotos, resizeImage, PHOTO_LIMITS, AVATAR_RESIZE } from '../photos.js';
 import { hiddenNotice } from './hidden-notice.js';
 import { icon, iconSvg, withIcon } from '../icons.js';
 import { CONTACT_CHANNELS } from '../host-profile.js';
@@ -157,11 +157,12 @@ export function openAddSpot(store, hostName, publish, existing = null, { pilot =
       errorEls.avatar.textContent = errors.join(' ');
       if (!ok.length) return;
       try {
-        avatarBlob = await resizeImage(file);
+        avatarBlob = await resizeImage(file, AVATAR_RESIZE);
         avatarImg.src = URL.createObjectURL(avatarBlob);
         avatarImg.hidden = false;
-      } catch {
-        errorEls.avatar.textContent = t('Не вдалося прочитати фото. Спробуйте інше.');
+      } catch (e) {
+        errorEls.avatar.textContent = e?.code === 'photo/too-large'
+          ? t('Фото завелике — виберіть інше.') : t('Не вдалося прочитати фото. Спробуйте інше.');
         errorEls.avatar.hidden = false;
       }
     } });
@@ -382,7 +383,8 @@ export function openAddSpot(store, hostName, publish, existing = null, { pilot =
             Object.assign(initialContact, savedContact);
             contact.avatarPath = avatarPath;
             avatarBlob = null;
-          } catch {
+          } catch (e) {
+            console.error('saveHostContact failed', e); // справжня причина — для діагностики (Storage, RPC)
             submitError.textContent = t('Не вдалося зберегти ваші контакти й фото. Спробуйте ще раз.');
             submitError.hidden = false;
             return;
@@ -527,9 +529,12 @@ export function openPhotos(spot, pilot) {
       for (const file of ok) {
         try {
           const blob = await resizeImage(file);
-          if (blob.size > PHOTO_LIMITS.bytes) { messages.push(t('«{name}»: навіть після стискання більше 2 МБ.', { name: file.name })); continue; }
           uploaded.push({ path: await pilot.uploadPhoto(spot, blob, blob.type), url: URL.createObjectURL(blob) });
-        } catch { messages.push(t('«{name}»: не вдалося завантажити.', { name: file.name })); }
+        } catch (e) {
+          messages.push(e?.code === 'photo/too-large'
+            ? t('«{name}»: навіть після стискання більше 2 МБ.', { name: file.name })
+            : t('«{name}»: не вдалося завантажити.', { name: file.name }));
+        }
       }
       if (uploaded.length) {
         try { await save([...paths, ...uploaded.map((u) => u.path)], [...urls, ...uploaded.map((u) => u.url)]); }
