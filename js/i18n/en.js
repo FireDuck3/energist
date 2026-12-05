@@ -669,6 +669,7 @@ export const EN = {
   'Ні': 'No',
   'Ваше фото': 'Your photo',
   'Не вдалося прочитати фото. Спробуйте інше.': "Couldn't read the photo. Try another one.",
+  'Фото завелике — виберіть інше.': 'The photo is too large — choose another one.',
   'Про вас': 'About you',
   "Ім'я, фото й бажані канали зв'язку бачать гості в картці точки. Телефон і email — усі, хто увійшов на сайт.":
     'Guests see your name, photo and preferred contact channels on the spot card. Phone and email are visible to everyone who is logged in.',
