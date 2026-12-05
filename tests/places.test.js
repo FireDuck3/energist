@@ -22,3 +22,9 @@ test('cityCenter: знаходить місто без огляду на рег�
   eq(cityCenter(''), null);
   eq(cityCenter(undefined), null);
 });
+
+test('cityCenter: апострофи ´ і ʻ та подвійні пробіли теж не заважають', () => {
+  const kam = cityCenter("Кам'янське");
+  eq([cityCenter('Кам´янське'), cityCenter('Камʻянське')], [kam, kam]);
+  eq(cityCenter('Кривий   Ріг'), cityCenter('Кривий Ріг'));
+});

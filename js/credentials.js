@@ -8,19 +8,26 @@ const PERSON_NAME = new RegExp(`^[${LETTER}][${LETTER} '’ʼ.-]*$`);
 export const NAME_CHARS_ERROR = 'Лише літери, пробіл, апостроф і дефіс';
 
 // Перед перевіркою й збереженням: NFC (José з окремим наголосом → é), знаки наголосу над кирилицею
-// (Олекса́ндр) прибираємо, рідкісні апострофи (‘ ` ´ ʻ) → ', пробіли й табуляції — один пробіл
-// (перенесення рядка лишається — і не пройде перевірку).
+// (Олекса́ндр) прибираємо, рідкісні апострофи (‘ ` ´ ʻ) → ', невидимі символи (U+200B, U+FEFF…) — геть,
+// будь-які пробіли й табуляції (нерозривний, вузький…) — один пробіл; перенесення рядка лишається — і не пройде перевірку.
+// У базі normalize_person_name вужча (пробіл, табуляція, U+00A0), але сюди імена приходять уже нормалізовані.
 // Те саме в базі: public.normalize_person_name (міграція 202612050002_person_names_polish.sql).
-export const normalizePersonName = (s) => String(s ?? '').normalize('NFC').replace(/[̀-ͯ]/g, '')
-  .replace(/[‘`´ʻ]/g, "'").replace(/[ \t ]+/g, ' ').trim();
+export const normalizePersonName = (s) => String(s ?? '').normalize('NFC').replace(/[\u0300-\u036f]/g, '')
+  .replace(/[‘`´ʻ]/g, "'").replace(/[\u200b-\u200d\u2060\ufeff]/g, '')
+  .replace(/[^\S\n\r\v\f\u2028\u2029]+/g, ' ').trim();
 export const isPersonName = (s) => typeof s === 'string' && PERSON_NAME.test(normalizePersonName(s));
 // Чуже ім'я (з Google) → допустиме: без сторонніх символів, з літери, до 60 символів; '' — якщо літер нема.
 // Як public.clean_person_name у базі.
-export const cleanPersonName = (s) => normalizePersonName(String(s ?? '').replace(/\s/g, ' ')
+// Пробільні символи → пробіл, як [[:space:]] у Postgres (він не вважає пробілом U+FEFF — той просто зникає).
+export const cleanPersonName = (s) => normalizePersonName(String(s ?? '').replace(/\ufeff/g, '').replace(/\s/g, ' ')
   .replace(new RegExp(`[^${LETTER} '’ʼ‘\`´ʻ.\\-\\u0300-\\u036f]`, 'g'), ''))
   .replace(new RegExp(`^[^${LETTER}]+`), '').slice(0, 60).trim();
 // Перша літера для кружечка-аватарки: «⁸Марат» → «М».
-export const nameInitial = (name) => String(name ?? '').match(new RegExp(`[${LETTER}]`))?.[0].toUpperCase() ?? '?';
+// Одна літера навіть там, де велика форма довша: «ß» → «S», а не «SS».
+export const nameInitial = (name) => {
+  const letter = String(name ?? '').match(new RegExp(`[${LETTER}]`))?.[0];
+  return letter ? [...letter.toUpperCase()][0] : '?';
+};
 
 export function validateCredentials({ email, password, firstName, lastName } = {}, { signup = false } = {}) {
   const value = { email: String(email ?? '').trim().toLowerCase(), password: String(password ?? '') };

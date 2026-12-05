@@ -92,6 +92,7 @@ export function openAuthModal(session, { reason = '', mode, error = null } = {})
       else {
         st.error = authErrorMessage(e.code);
         st.errorCode = e.code;
+        if (!e.code || e.code === 'auth/unknown') console.error('auth action failed', e); // причина — для діагностики
       }
     } finally {
       st.busy = false;

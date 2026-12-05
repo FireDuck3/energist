@@ -90,3 +90,7 @@ test('toPilotSpot: verified лише коли є verified_at', async () => {
   eq(toPilotSpot({ ...row, verified_at: '2026-11-19T10:00:00Z' }, [], (p) => p).verified, true);
   eq(toPilotSpot(row, [], (p) => p).verified, false);
 });
+
+test('toAuthCode: база відхилила новий акаунт (тригер, недопустиме ім\'я) — окремий код', () => {
+  eq(toAuthCode({ status: 500, code: 'unexpected_failure', message: 'Database error saving new user' }), 'auth/signup-rejected');
+});

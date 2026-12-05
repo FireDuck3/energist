@@ -80,3 +80,13 @@ test('форма точки англійською: усі помилки без
     eq([Object.keys(errors).length > 5, text.match(/[а-яіїєґ]+/gi)], [true, null]);
   } finally { setLang('uk'); }
 });
+
+test('анкета точки: довжина імені — після нормалізації (окремий наголос і подвійний пробіл не рахуються)', () => {
+  const name = 'Олекса́ндр' + 'а'.repeat(51); // 60 літер + знак наголосу
+  const withName = (firstName, lastName = 'Коваль') => validateSpotForm({ ...fullForm, contact: { ...fullForm.contact, firstName, lastName } }, { needContact: true }).errors;
+  eq(withName(name).firstName, undefined);
+  eq(withName('Анна  Марія').firstName, undefined);
+  eq(withName(name + 'а').firstName, "Ім'я — до 60 символів");
+  eq(withName('Олег', 'б'.repeat(61)).lastName, 'Прізвище — до 60 символів');
+  eq(withName('   ').firstName, "Вкажіть ім'я");
+});
