@@ -1,6 +1,7 @@
 // Перевірка форми «Додати розетку». Повертає помилки по полях українською.
 import { SOURCES, CONNECTORS, TERRITORIES, SES_TYPES, PARKING_TYPES, EVSE_CONNECTORS, SOCKET_CONNECTORS } from './data.js';
 import { t } from './i18n.js';
+import { isPersonName, NAME_CHARS_ERROR } from './credentials.js';
 import { decimal } from './ui.js';
 
 const inRange = (x, min, max) => typeof x === 'number' && Number.isFinite(x) && x >= min && x <= max;
@@ -72,7 +73,9 @@ export function validateSpotForm(input, { needContact = false, year } = {}) {
   if (needContact) {
     const c = input.contact ?? {};
     if (!filledText(c.firstName, 60)) errors.firstName = t("Вкажіть ім'я");
+    else if (!isPersonName(c.firstName)) errors.firstName = t(NAME_CHARS_ERROR);
     if (!filledText(c.lastName, 60)) errors.lastName = t('Вкажіть прізвище');
+    else if (!isPersonName(c.lastName)) errors.lastName = t(NAME_CHARS_ERROR);
     const phone = validatePhone(c.phone);
     if (!phone.ok) errors.phone = phone.error;
     else if (!phone.phone) errors.phone = t('Вкажіть телефон');

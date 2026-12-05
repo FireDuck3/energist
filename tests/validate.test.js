@@ -67,6 +67,8 @@ test('анкета точки: конектор відповідає EVSE, по�
   eq(f({ hasBattery: false }, { storageKwh: 0 }), {});
   eq(typeof f({ contact: { ...fullForm.contact, phone: '' } }).phone, 'string');
   eq(typeof f({ contact: { ...fullForm.contact, hasPhoto: false } }).avatar, 'string');
+  eq(typeof f({ contact: { ...fullForm.contact, firstName: '⁸Олег' } }).firstName, 'string');
+  eq(typeof f({ contact: { ...fullForm.contact, lastName: 'Коваль2' } }).lastName, 'string');
   eq(f({}, { inverter: undefined }), {}); // інвертор — бажано, не обов'язково
 });
 

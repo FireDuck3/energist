@@ -1,3 +1,4 @@
+import { nameInitial } from './credentials.js';
 import { initAnalytics } from './analytics.js';
 import { createPilot } from './pilot.js';
 import * as chats from './views/chats.js';
@@ -55,7 +56,7 @@ function accountArea() {
   const name = session.currentName();
   return h('details', { class: 'account' },
     h('summary', { class: 'account-button', 'aria-label': t('Меню акаунта') },
-      h('span', { class: 'avatar avatar-sm' }, name[0].toUpperCase()),
+      h('span', { class: 'avatar avatar-sm' }, nameInitial(name)),
       h('span', { class: 'account-name' }, demo ? t('{name} (демо)', { name }) : name)),
     h('div', { class: 'account-menu card' },
       !demo && h('span', { class: 'account-email muted' }, user.email),

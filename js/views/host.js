@@ -1,4 +1,5 @@
 // Кабінет господаря — шлях Олега.
+import { nameInitial } from '../credentials.js';
 import { h, openModal, formatDate, stars, spotCover, decimal } from '../ui.js';
 import { t, tPlural, getLang } from '../i18n.js';
 import { notify } from '../notifications.js';
@@ -57,7 +58,7 @@ function bookingRow(b, spot, store) {
   const done = b.status === 'paid' || b.status === 'reviewed';
   const amount = bookingHostAmount(b, spot);
   return h('li', { class: 'booking' },
-    h('span', { class: 'avatar avatar-sm' }, t(b.guestName)[0]),
+    h('span', { class: 'avatar avatar-sm' }, nameInitial(t(b.guestName))),
     h('div', { class: 'booking-main' },
       h('div', {}, h('b', {}, t(b.guestName)), h('span', { class: 'muted' }, ` · ${device}`)),
       h('div', { class: 'muted booking-meta' }, `${t(spot.title)} · ${formatDate(b.date)}, ${b.start} · ${t('{hours} год', { hours: b.hours })}`),

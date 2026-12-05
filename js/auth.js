@@ -6,6 +6,7 @@
 //   sendResetCode, resetPassword, signOut; помилки — { code: 'auth/…' }.
 import { t } from './i18n.js';
 import { DEMO_GUEST_NAME } from './data.js';
+import { isPersonName, NAME_CHARS_ERROR } from './credentials.js';
 
 const ROLES = ['guest', 'host'];
 const FALLBACK_MESSAGE = 'Щось пішло не так. Спробуйте ще раз';
@@ -38,8 +39,9 @@ export function authErrorMessage(code) {
 export function validateProfile({ name, role } = {}) {
   const value = { name: String(name ?? '').trim(), role };
   const errors = {};
-  if (!value.name) errors.name = 'Вкажіть ім\'я';
-  else if (value.name.length > 60) errors.name = 'Ім\'я — до 60 символів';
+  if (!value.name) errors.name = t('Вкажіть ім\'я');
+  else if (value.name.length > 60) errors.name = t('Ім\'я — до 60 символів');
+  else if (!isPersonName(value.name)) errors.name = t(NAME_CHARS_ERROR);
   if (!ROLES.includes(role)) errors.role = t('Оберіть, для чого вам WattWay');
   return { ok: Object.keys(errors).length === 0, errors, value };
 }
