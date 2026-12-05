@@ -1,4 +1,5 @@
 // Картка точки — шлях Саші, частина 2.
+import { nameInitial } from '../credentials.js';
 import { h, stars, spotCover, formatDate, decimal } from '../ui.js';
 import { withIcon } from '../icons.js';
 import { t, tPlural } from '../i18n.js';
@@ -121,7 +122,7 @@ function renderSpot(spot, host, { blackout, spots }, store, session, userHistory
         h('div', { class: 'host-row' },
           card?.photo
             ? h('img', { class: 'avatar avatar-photo', src: card.photo, alt: t('Фото господаря {name}', { name: t(hostName) }) })
-            : h('span', { class: 'avatar' }, t(hostName)[0].toUpperCase()),
+            : h('span', { class: 'avatar' }, nameInitial(t(hostName))),
           h('div', {},
             h('b', {}, t('Господар — {name}', { name: t(hostName) })),
             spot.pilot && !spot.reviewsUnavailable && h('div', { class: 'muted' }, (() => { const r = hostRating(spots, spot.ownerId); return `${ratingLabel(r.avg, r.count, 'host')}${r.count ? ` ${t('про господаря')}` : ''}`; })()),
@@ -151,7 +152,7 @@ function renderSpot(spot, host, { blackout, spots }, store, session, userHistory
         h('div', { class: 'reviews' }, spot.reviews.map((r) =>
           h('div', { class: 'review' },
             h('div', { class: 'review-head' },
-              h('span', { class: 'avatar avatar-sm' }, t(r.author)[0]),
+              h('span', { class: 'avatar avatar-sm' }, nameInitial(t(r.author))),
               h('b', {}, t(r.author)),
               h('span', { class: 'review-stars', 'aria-label': t('{stars} з 5', { stars: r.stars }) }, '★'.repeat(r.stars) + '☆'.repeat(5 - r.stars)),
               h('span', { class: 'muted' }, formatDate(r.date))),

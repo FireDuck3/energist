@@ -1,4 +1,5 @@
 // Профіль: ім'я, email, роль, вихід; «Мої зарядки»; очистка історії пошуку; скидання демо-даних.
+import { nameInitial } from '../credentials.js';
 import { h, formatDate } from '../ui.js';
 import { notify } from '../notifications.js';
 import { validatePhone } from '../validate.js';
@@ -189,7 +190,7 @@ export function render(_params, root, store, session, userHistory, pilot) {
       h('div', { class: 'card profile-card' },
         // Як у макеті: аватар, ім'я та прізвище з реєстрації й пошта.
         h('div', { class: 'profile-head' },
-          h('span', { class: 'avatar profile-avatar' }, (draft.name || user.email)[0].toUpperCase()),
+          h('span', { class: 'avatar profile-avatar' }, nameInitial(draft.name || user.email)),
           h('div', { class: 'profile-who' },
             h('h2', { class: 'profile-name' }, [user.firstName, user.lastName].filter(Boolean).join(' ') || draft.name),
             h('span', { class: 'profile-email' }, user.email))),

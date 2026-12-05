@@ -1,4 +1,5 @@
 // Вкладка «Чати» як у Telegram: список розмов зліва, переписка справа (на телефоні — по черзі).
+import { nameInitial } from '../credentials.js';
 import { h } from '../ui.js';
 import { icon, withIcon } from '../icons.js';
 import { kyivNow } from '../calendar.js';
@@ -25,7 +26,7 @@ const pad = (n) => String(n).padStart(2, '0');
 const POLL_MS = 20000;
 
 const timeOf = (iso) => { const k = kyivNow(new Date(iso)); return `${pad(Math.floor(k.minutes / 60))}:${pad(k.minutes % 60)}`; };
-const initial = (name) => (name || '?').trim()[0]?.toUpperCase() ?? '?';
+const initial = nameInitial;
 
 // «["2026-11-20 10:00:00","2026-11-20 12:00:00")» → «20 лис, 10:00–12:00»
 function slotLabel(slot) {

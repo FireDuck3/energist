@@ -549,6 +549,7 @@ export const EN = {
   'Цей email уже є — увійти': 'This email already exists — log in',
   'Пароль має містити від 8 до 128 символів': 'Password must be 8 to 128 characters',
   'Вкажіть від 1 до 60 символів': 'Enter 1 to 60 characters',
+  'Лише літери, пробіл, апостроф і дефіс': 'Letters, spaces, apostrophes and hyphens only',
   'Як WattWay обробляє ваші дані — у': 'How WattWay handles your data — see the',
   'Політиці конфіденційності': 'Privacy policy',
   'Я погоджуюся з': 'I agree to the',

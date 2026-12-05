@@ -221,6 +221,8 @@ test('validateProfile', () => {
   eq(validateProfile({ name: 'а'.repeat(61), role: 'guest' }).ok, false);
   eq(validateProfile({ name: 'а'.repeat(60), role: 'guest' }).ok, true);
   eq(validateProfile({ name: 'Ірина', role: 'admin' }).ok, false);
+  eq(validateProfile({ name: '⁸Марат Сельник', role: 'guest' }).ok, false);
+  eq(validateProfile({ name: "Мар'яна Коваль-Сидоренко", role: 'guest' }).ok, true);
 });
 
 test('authErrorMessage', () => {
