@@ -1,3 +1,4 @@
+import { t } from './i18n.js';
 // Хеш-маршрутизація: '#/spot/3' → routes['/spot/:id']({ id: '3' }, root).
 export function currentPath() {
   return location.hash.replace(/^#/, '') || '/';
@@ -19,10 +20,29 @@ export function startRouter(routes, root, { onChange } = {}) {
       location.replace('#/map');
       return;
     }
-    if (typeof cleanup === 'function') cleanup();
+    // Обнуляємо до виклику: збій прибирання не повинен повторюватися на кожному наступному переході.
+    const done = cleanup;
+    cleanup = null;
+    try { if (typeof done === 'function') done(); } catch (error) { console.error(error); }
     root.replaceChildren();
     if (scroll) window.scrollTo(0, 0);
-    cleanup = hit.view(hit.m.groups ?? {}, root);
+    try {
+      cleanup = hit.view(hit.m.groups ?? {}, root);
+    } catch (error) {
+      // Збій однієї сторінки не лишає порожній екран: показуємо повідомлення і посилання на карту.
+      console.error(error);
+      const box = document.createElement('div');
+      box.className = 'container';
+      box.setAttribute('role', 'alert');
+      const text = document.createElement('p');
+      text.textContent = t('Щось пішло не так. Спробуйте оновити сторінку.');
+      const link = document.createElement('a');
+      link.href = '#/map';
+      link.className = 'btn btn-secondary btn-sm';
+      link.textContent = t('На карту');
+      box.append(text, link);
+      root.replaceChildren(box);
+    }
     onChange?.(path);
   }
 

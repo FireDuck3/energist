@@ -89,3 +89,8 @@ test('loadStationsDetails: один запит на всі id, результа�
   eq((await loadStationsDetails(['a'], { config, fetchImpl: async () => json(500, {}) })).size, 0);
   eq((await loadStationsDetails([], { config, fetchImpl: async () => { throw new Error('не мав викликатися'); } })).size, 0);
 });
+
+test('loadPublicStations: конфіг не завантажився — [] без винятку', async () => {
+  const out = await loadPublicStations({ config: Promise.reject(new Error('import failed')), cache: {}, fetchImpl: async () => { throw new Error('no'); } });
+  eq(out, []);
+});

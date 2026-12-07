@@ -219,8 +219,11 @@ export function render({ id }, root, _store, session, _history, pilot) {
         t.loaded = true;
         status.textContent = '';
         drawFeed();
+        // Чат може закритися з часом (14 днів після слоту), а не лише зі зміною статусу.
+        composer.setDisabled(chatClosed(t.booking, new Date()));
         const lastId = rows.at(-1)?.id ?? null;
-        if (lastId !== t.lastReadId && service.markBookingRead) {
+        // У фоновій вкладці людина повідомлень не бачить — «✓✓» поставимо, коли вкладку відкриють.
+        if (lastId !== t.lastReadId && service.markBookingRead && document.visibilityState !== 'hidden') {
           t.lastReadId = lastId;
           service.markBookingRead(booking.id).then(() => pilot.refresh()).catch(() => {});
         }
@@ -260,6 +263,9 @@ export function render({ id }, root, _store, session, _history, pilot) {
       }) ?? (() => {}));
     } catch { /* опитування */ }
     t.timer = setInterval(() => { void load(); }, POLL_MS);
+    const onVisible = () => { if (document.visibilityState === 'visible') void load(); };
+    document.addEventListener('visibilitychange', onVisible);
+    t.offs.push(() => document.removeEventListener('visibilitychange', onVisible));
     t.refreshBooking = (b) => {
       const prev = t.booking;
       t.booking = b;

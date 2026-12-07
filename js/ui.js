@@ -27,6 +27,7 @@ function append(el, children) {
   }
 }
 
+let modalSeq = 0;
 // Відкриті модалки: прокрутку сторінки повертаємо, лише коли закрилась остання.
 const openModals = new Set();
 
@@ -49,7 +50,29 @@ export function openModal(content, { onClose, className = '' } = {}) {
     onpointerdown: (e) => { downOnOverlay = e.target === overlay; },
     onclick: (e) => { if (e.target === overlay && downOnOverlay) close(); },
   }, dialog);
-  const onKey = (e) => { if (e.key === 'Escape') close(); };
+  dialog.tabIndex = -1;
+  const opener = document.activeElement;
+  const topmost = () => [...document.querySelectorAll('.modal-overlay')].at(-1) === overlay;
+  const tabbable = () => [...dialog.querySelectorAll(FOCUSABLE)].filter((el) => !el.disabled && el.getClientRects().length);
+  const onKey = (e) => {
+    if (!topmost()) return; // клавіші — лише верхньому вікну: Esc закриває одне, а не всі
+    if (e.key === 'Escape') close();
+    // Tab не виходить за межі вікна: з останнього — на перший, і навпаки.
+    if (e.key !== 'Tab') return;
+    const items = tabbable();
+    if (!items.length) { e.preventDefault(); dialog.focus(); return; }
+    const first = items[0], last = items.at(-1);
+    const inside = dialog.contains(document.activeElement);
+    if (e.shiftKey && (document.activeElement === first || !inside)) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && (document.activeElement === last || !inside)) { e.preventDefault(); first.focus(); }
+  };
+  // Назва вікна для читачів екрана — перший заголовок у вмісті.
+  const label = () => {
+    const heading = body.querySelector('h1, h2, h3');
+    if (!heading) { dialog.removeAttribute('aria-labelledby'); return; }
+    heading.id ||= `modal-title-${++modalSeq}`;
+    dialog.setAttribute('aria-labelledby', heading.id);
+  };
   let closed = false;
 
   function close() {
@@ -59,6 +82,8 @@ export function openModal(content, { onClose, className = '' } = {}) {
     openModals.delete(close);
     if (!openModals.size) document.body.classList.remove('modal-open');
     overlay.remove();
+    // Фокус — туди, звідки вікно відкрили (якщо та кнопка ще на сторінці).
+    if (opener?.isConnected && typeof opener.focus === 'function') opener.focus();
     onClose?.();
   }
 
@@ -66,7 +91,10 @@ export function openModal(content, { onClose, className = '' } = {}) {
   openModals.add(close);
   document.body.classList.add('modal-open');
   document.body.append(overlay);
-  return { close, body, setContent: (node) => body.replaceChildren(node) };
+  label();
+  // Фокус — на перше поле чи кнопку вмісту (не на «Закрити»), інакше на саме вікно.
+  (tabbable().find((el) => !el.classList.contains('modal-close')) ?? dialog).focus();
+  return { close, body, setContent: (node) => { body.replaceChildren(node); label(); } };
 }
 
 const prefersReducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
@@ -131,4 +159,40 @@ export { ukPlural as plural } from './i18n.js';
 const COVERS = { solar: 'assets/house-ses.webp', battery: 'assets/apartment.webp', grid: 'assets/ev-charging.webp' };
 export function spotCover(spot) {
   return spot.photos?.[0] ?? COVERS[spot.source];
+}
+
+const FOCUSABLE = 'a[href], button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])';
+
+// Перемальовує вміст, не скидаючи фокус клавіатури й відкриті <details> (шапка оновлюється від кожної події:
+// без цього після «Блекауту» чи UA/EN фокус падав на <body>, а меню акаунта закривалося).
+// Відповідність — за порядковим номером елемента: структура до й після зазвичай та сама.
+export function replaceKeepingFocus(el, ...nodes) {
+  const focusables = () => [...el.querySelectorAll(FOCUSABLE)];
+  const index = focusables().indexOf(document.activeElement);
+  const open = [...el.querySelectorAll('details')].map((d) => d.open);
+  el.replaceChildren(...nodes);
+  const details = [...el.querySelectorAll('details')];
+  if (details.length === open.length) details.forEach((d, i) => { if (open[i]) d.open = true; });
+  if (index >= 0) focusables()[index]?.focus();
+}
+
+// Випадні меню на <details>: закриваються по Esc (фокус повертається на кнопку), кліку поза меню
+// і після дії всередині (посилання чи кнопка). Повертає функцію, що знімає слухачів.
+export function installMenuDismiss(selector) {
+  const onClick = (e) => {
+    for (const menu of document.querySelectorAll(`${selector}[open]`)) {
+      const inside = menu.contains(e.target);
+      if (!inside || (e.target.closest('a, button') && !e.target.closest('summary'))) menu.open = false;
+    }
+  };
+  const onKey = (e) => {
+    if (e.key !== 'Escape') return;
+    for (const menu of document.querySelectorAll(`${selector}[open]`)) {
+      menu.open = false;
+      menu.querySelector('summary')?.focus();
+    }
+  };
+  document.addEventListener('click', onClick);
+  document.addEventListener('keydown', onKey);
+  return () => { document.removeEventListener('click', onClick); document.removeEventListener('keydown', onKey); };
 }

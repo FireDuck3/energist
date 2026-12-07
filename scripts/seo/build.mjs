@@ -8,7 +8,7 @@
 //   CONTACT_API_URL           — адреса поштового сервісу для форми на /contacts/ (server/, окремий Web Service на Render).
 // Пише в корінь сайту: charging-stations/, how-it-works/, for-hosts/, faq/, about/, contacts/, blog/,
 // 404.html, sitemap.xml, robots.txt, js/analytics-config.js і блоки між позначками seo: в index.html.
-import { readFile, writeFile, mkdir, rm } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, rm, rename } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expandSnapshot } from '../sync-stations/snapshot.js';
@@ -227,8 +227,16 @@ function stationCard(s, href) {
 const DATA_NOTE = (date) => `<p class="seo-note">Дані з відкритих баз <a href="https://openchargemap.org/" rel="noopener">Open Charge Map</a> (CC BY 4.0) та <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a> (ODbL), оновлено ${ukDate(date)}. WattWay не перевіряє стан, графік і ціни публічних станцій — уточнюйте їх в оператора станції.</p>`;
 
 // ---------- Генерація ----------
-async function writePage(path, html) {
-  const dir = join(ROOT, ...path.split('/').filter(Boolean));
+// Сторінки станцій пишемо в тимчасову теку й підміняємо стару лише після успіху:
+// якщо збірка впаде посередині, сайт лишиться зі старими сторінками, а не без них.
+const STATIONS_DIR = 'charging-stations';
+const STATIONS_NEW = '.charging-stations.new';
+const STATIONS_OLD = '.charging-stations.old';
+
+async function writePage(path, html, { root = '' } = {}) {
+  const parts = path.split('/').filter(Boolean);
+  if (root && parts[0] === STATIONS_DIR) parts[0] = root;
+  const dir = join(ROOT, ...parts);
   await mkdir(dir, { recursive: true });
   await writeFile(join(dir, 'index.html'), html);
 }
@@ -273,7 +281,8 @@ export async function build({ log = console.log } = {}) {
   if (data) {
     const { stations, generatedAt } = data;
     const date = generatedAt.slice(0, 10);
-    await rm(join(ROOT, 'charging-stations'), { recursive: true, force: true }); // прибрати станції, яких уже немає
+    await rm(join(ROOT, STATIONS_NEW), { recursive: true, force: true }); // залишок упалої збірки
+    const stage = { root: STATIONS_NEW }; // свіжа тека: станції, яких уже немає, зникнуть після підміни
     const byCity = new Map(CITIES.map((c) => [c.slug, []]));
     for (const s of stations) { const c = assignCity(s); if (c) byCity.get(c.slug).push(s); }
     const cities = CITIES.filter((c) => byCity.get(c.slug).length >= MIN_CITY_STATIONS);
@@ -315,7 +324,7 @@ export async function build({ log = console.log } = {}) {
 <p class="seo-actions"><a class="btn btn-primary" href="https://www.google.com/maps/dir/?api=1&amp;destination=${s.lat},${s.lng}" rel="noopener">Маршрут у Google Maps</a> <a class="btn btn-secondary" href="https://www.openstreetmap.org/?mlat=${s.lat}&amp;mlon=${s.lng}#map=17/${s.lat}/${s.lng}" rel="noopener">На карті OpenStreetMap</a> <a class="btn btn-secondary" href="/#/map">Усі станції на карті WattWay</a></p>
 ${near.length ? `<h2>Інші зарядні станції поруч</h2><ul class="seo-stations">${near.map((n) => `<li><a href="${n.path}">${esc(n.s.name)}</a><span class="seo-facts">${String(Math.round(n.d * 10) / 10).replace('.', ',')} км${n.s.address ? ` · ${esc(n.s.address)}` : ''}</span></li>`).join('')}</ul>` : ''}
 ${DATA_NOTE(generatedAt)}`,
-        }));
+        }), stage);
         add(path, date);
       }
 
@@ -334,7 +343,7 @@ ${st.total > pages.length ? `<p>Ще ${stationsWord(st.total - pages.length)} б
 <h2>Приватні точки зарядки</h2>
 <p>Окрім публічних станцій, на WattWay є приватні точки: господарі з сонячними станціями чи акумуляторами пропонують зарядку за бронюванням. Їх видно на <a href="/#/map">карті</a>; як це працює — <a href="/how-it-works/">тут</a>. Маєте свою СЕС? <a href="/for-hosts/">Додайте точку</a>.</p>
 ${DATA_NOTE(generatedAt)}`,
-      }));
+      }), stage);
       add(cityPath, date);
     }
 
@@ -355,7 +364,12 @@ ${DATA_NOTE(generatedAt)}`,
 <h2>Приватні точки й бронювання</h2>
 <p>Власники сонячних станцій і акумуляторів додають на WattWay свої точки зарядки з графіком і ціною. Їх можна забронювати й домовитися з господарем у чаті — <a href="/how-it-works/">як це працює</a>.</p>
 ${DATA_NOTE(generatedAt)}`,
-    }));
+    }), stage);
+    // Усе згенеровано — підміняємо теку двома перейменуваннями, без проміжку без сторінок.
+    await rm(join(ROOT, STATIONS_OLD), { recursive: true, force: true });
+    await rename(join(ROOT, STATIONS_DIR), join(ROOT, STATIONS_OLD)).catch((e) => { if (e.code !== 'ENOENT') throw e; });
+    await rename(join(ROOT, STATIONS_NEW), join(ROOT, STATIONS_DIR));
+    await rm(join(ROOT, STATIONS_OLD), { recursive: true, force: true });
     add('/charging-stations/', date);
     log(`Станції: ${stations.length}; міста: ${cities.map((c) => `${c.name} ${byCity.get(c.slug).length}`).join(', ')}; сторінок станцій: ${sitemap.filter((x) => x.loc.split('/').length > 6).length}`);
   }

@@ -36,8 +36,14 @@ function readJson(req) {
   });
 }
 
-// Render ставить адресу клієнта першою в X-Forwarded-For. Її можна підробити, тому є ще й загальний ліміт.
-const clientIp = (req) => String(req.headers['x-forwarded-for'] ?? '').split(',')[0].trim() || req.socket.remoteAddress || '';
+// Адреса клієнта для лімітів. Render стоїть за Cloudflare, а той сам виставляє CF-Connecting-IP,
+// перетираючи те, що надіслав клієнт. Без нього (запит в обхід Cloudflare) беремо останню адресу
+// X-Forwarded-For — її дописав проксі, тоді як перші клієнт може підробити.
+export const clientIp = (req) => {
+  const cf = String(req.headers['cf-connecting-ip'] ?? '').trim();
+  const forwarded = String(req.headers['x-forwarded-for'] ?? '').split(',').map((x) => x.trim()).filter(Boolean).at(-1);
+  return cf || forwarded || req.socket?.remoteAddress || '';
+};
 
 export function createApp({ config, handle, verify, log = console.log, now = Date.now }) {
   let smtpCheck = null; // { at, result } — /health/smtp не частіше разу на 5 хв
@@ -54,7 +60,11 @@ export function createApp({ config, handle, verify, log = console.log, now = Dat
       if (req.method === 'GET' && (pathname === '/' || pathname === '/health')) return send(200, { ok: true });
       if (req.method === 'GET' && pathname === '/health/smtp') {
         if (!smtpCheck || now() - smtpCheck.at > 5 * 60e3) {
-          smtpCheck = { at: now(), result: verify().then(() => ({ ok: true }), (e) => ({ ok: false, stage: e.stage, error: e.message })) };
+          // Текст помилки SMTP (хост, коди, відповідь Brevo) — лише в лог: ендпоінт відкритий будь-кому.
+          smtpCheck = { at: now(), result: verify().then(() => ({ ok: true }), (e) => {
+            log(JSON.stringify({ event: 'smtp_check_failed', stage: e.stage, error: e.message }));
+            return { ok: false, stage: e.stage };
+          }) };
         }
         const result = await smtpCheck.result;
         return send(result.ok ? 200 : 503, result);

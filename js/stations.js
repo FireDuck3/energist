@@ -52,7 +52,8 @@ async function fromTable(fetchImpl, cfg) {
 // Ніколи не кидає: спершу стислий знімок, без нього — таблиця (до 2000), інакше [] — карта працює з іншими точками.
 export async function loadPublicStations({ fetchImpl = globalThis.fetch, config, cache = memory } = {}) {
   if (cache.stations) return cache.stations;
-  const cfg = await configOf(config);
+  let cfg;
+  try { cfg = await configOf(config); } catch { return []; } // конфіг не завантажився — без станцій
   for (const source of [fromSnapshot, fromTable]) {
     try {
       const stations = await source(fetchImpl, cfg);

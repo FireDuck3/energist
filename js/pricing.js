@@ -2,10 +2,13 @@
 import { COMMISSION, COMMERCIAL_PRICE, DEVICE_CAPACITY } from './data.js';
 import { getLang } from './i18n.js';
 
-export const round2 = (x) => Math.round((x + Number.EPSILON) * 100) / 100;
+// Округлення до копійки: toPrecision(15) прибирає хвіст двійкового дробу (10.075*100 = 1007.4999…),
+// тож половина копійки йде вгору для будь-якої суми, а не лише до ~2 грн, як із Number.EPSILON.
+export const round2 = (x) => Math.round(Number((x * 100).toPrecision(15))) / 100;
 
+// Невідомий пристрій не обмежує ємністю (інакше Math.min дав би NaN і «NaN грн»).
 export function estimateKwh(powerKw, hours, device) {
-  return round2(Math.min(powerKw * hours, DEVICE_CAPACITY[device]));
+  return round2(Math.min(powerKw * hours, DEVICE_CAPACITY[device] ?? Infinity));
 }
 
 export function holdAmount(kwh, price) {

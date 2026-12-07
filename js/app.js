@@ -1,5 +1,5 @@
 import { nameInitial } from './credentials.js';
-import { initAnalytics } from './analytics.js';
+import { initAnalytics, analyticsEnabled, resetAnalyticsConsent } from './analytics.js';
 import { createPilot } from './pilot.js';
 import * as chats from './views/chats.js';
 import { unreadLabel } from './chats.js';
@@ -9,7 +9,7 @@ import { createSession } from './auth.js';
 import { loadSupabase } from './supabase.js';
 import { createUserHistory } from './user-history.js';
 import { startRouter, currentPath } from './router.js';
-import { h, installRipple, closeAllModals } from './ui.js';
+import { h, installRipple, closeAllModals, replaceKeepingFocus, installMenuDismiss } from './ui.js';
 import { t, getLang, setLang, onLangChange } from './i18n.js';
 import { logoMark, icon, withIcon } from './icons.js';
 import { notifications, notify } from './notifications.js';
@@ -85,6 +85,8 @@ function renderFooter() {
     h('div', { class: 'container footer-inner' },
       h('span', {}, t('WattWay · Вінниця, 2026')),
       h('a', { class: 'footer-link', href: '#/privacy' }, t('Політика конфіденційності')),
+      // Згоду на аналітику можна відкликати так само легко, як і дати.
+      analyticsEnabled && h('button', { type: 'button', class: 'footer-link link-button', onclick: resetAnalyticsConsent }, t('Налаштування cookies')),
       // Статичні сторінки для пошуковиків (scripts/seo/build.mjs) — звичайні посилання, їх бачить Google.
       h('nav', { class: 'footer-pages', 'aria-label': t('Розділи сайту') }, SEO_PAGES.map(([href, label]) =>
         h('a', { class: 'footer-link', href }, t(label)))),
@@ -115,7 +117,7 @@ function renderHeader() {
   // «Мої точки», бронювання й профіль — у меню профілю; у шапці лише «Карта» й «Чати» (див. headerLinks).
   const links = headerLinks(mode, signedIn);
 
-  document.getElementById('site-header').replaceChildren(
+  replaceKeepingFocus(document.getElementById('site-header'),
     h('div', { class: 'container header-inner' },
       h('a', { class: 'logo', href: '#/', 'aria-label': t('Wattway — на головну') }, logoMark()), // завжди головна, навіть коли режим обрано
       mode && h('nav', { class: 'segmented mode-switch', 'aria-label': t('Режим') },
@@ -177,6 +179,7 @@ applyLang();
 renderFooter();
 initAnalytics(); // лише з GA4_MEASUREMENT_ID і згодою людини
 installRipple();
+installMenuDismiss('details.account');
 // Відкриття сайту на головній: хто ввійшов в акаунт — одразу на головну свого режиму, гість лишається
 // на головній. Чекаємо, поки сесія дізнається, чи людина ввійшла (до того статус — 'loading').
 // location.replace шле hashchange, тож роутер сам відкриє потрібну сторінку, а «Назад» не поверне на головну.

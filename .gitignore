@@ -3,3 +3,6 @@
 .env.*
 !.env.example
 node_modules/
+# Тимчасові теки scripts/seo/build.mjs (лишаються, лише якщо збірка впала)
+.charging-stations.new/
+.charging-stations.old/
