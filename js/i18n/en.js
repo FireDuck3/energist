@@ -525,6 +525,8 @@ export const EN = {
   'Ще один крок': 'One more step',
   'Як вас звати?': "What's your name?",
   'Щось пішло не так. Спробуйте ще раз': 'Something went wrong. Please try again',
+  'Щось пішло не так. Спробуйте оновити сторінку.': 'Something went wrong. Try reloading the page.',
+  'На карту': 'To the map',
   'Вхід через Google ще не налаштовано': "Google login isn't set up yet",
   'Вхід через Google скасовано. Спробуйте ще раз': 'Google login was cancelled. Please try again',
   'Не вдалося завершити вхід через Google. Спробуйте ще раз': "Couldn't finish Google login. Please try again",
