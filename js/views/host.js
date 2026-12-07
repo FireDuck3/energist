@@ -159,6 +159,8 @@ export function openAddSpot(store, hostName, publish, existing = null, { pilot =
       if (!ok.length) return;
       try {
         avatarBlob = await resizeImage(file, AVATAR_RESIZE);
+        // Попереднє прев'ю більше не потрібне — звільняємо пам'ять під нього.
+        if (avatarImg.src.startsWith('blob:')) URL.revokeObjectURL(avatarImg.src);
         avatarImg.src = URL.createObjectURL(avatarBlob);
         avatarImg.hidden = false;
       } catch (e) {
@@ -539,7 +541,10 @@ export function openPhotos(spot, pilot) {
       if (uploaded.length) {
         try { await save([...paths, ...uploaded.map((u) => u.path)], [...urls, ...uploaded.map((u) => u.url)]); }
         catch {
-          for (const u of uploaded) await pilot.removePhoto(u.path).catch(() => {});
+          for (const u of uploaded) {
+            URL.revokeObjectURL(u.url);
+            await pilot.removePhoto(u.path).catch(() => {});
+          }
           messages.push(t('Не вдалося зберегти фото. Спробуйте ще раз.'));
         }
       }
