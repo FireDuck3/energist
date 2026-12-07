@@ -9,7 +9,7 @@ import { createSession } from './auth.js';
 import { loadSupabase } from './supabase.js';
 import { createUserHistory } from './user-history.js';
 import { startRouter, currentPath } from './router.js';
-import { h, installRipple, closeAllModals } from './ui.js';
+import { h, installRipple, closeAllModals, replaceKeepingFocus, installMenuDismiss } from './ui.js';
 import { t, getLang, setLang, onLangChange } from './i18n.js';
 import { logoMark, icon, withIcon } from './icons.js';
 import { notifications, notify } from './notifications.js';
@@ -115,7 +115,7 @@ function renderHeader() {
   // «Мої точки», бронювання й профіль — у меню профілю; у шапці лише «Карта» й «Чати» (див. headerLinks).
   const links = headerLinks(mode, signedIn);
 
-  document.getElementById('site-header').replaceChildren(
+  replaceKeepingFocus(document.getElementById('site-header'),
     h('div', { class: 'container header-inner' },
       h('a', { class: 'logo', href: '#/', 'aria-label': t('Wattway — на головну') }, logoMark()), // завжди головна, навіть коли режим обрано
       mode && h('nav', { class: 'segmented mode-switch', 'aria-label': t('Режим') },
@@ -177,6 +177,7 @@ applyLang();
 renderFooter();
 initAnalytics(); // лише з GA4_MEASUREMENT_ID і згодою людини
 installRipple();
+installMenuDismiss('details.account');
 // Відкриття сайту на головній: хто ввійшов в акаунт — одразу на головну свого режиму, гість лишається
 // на головній. Чекаємо, поки сесія дізнається, чи людина ввійшла (до того статус — 'loading').
 // location.replace шле hashchange, тож роутер сам відкриє потрібну сторінку, а «Назад» не поверне на головну.

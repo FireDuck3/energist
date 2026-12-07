@@ -1,5 +1,5 @@
 import { test, eq } from './runner.js';
-import { h, openModal, closeAllModals, revealOnScroll, installRipple, formatDate, monthLabel, stars } from '../js/ui.js';
+import { h, openModal, closeAllModals, revealOnScroll, installRipple, formatDate, monthLabel, stars, replaceKeepingFocus, installMenuDismiss } from '../js/ui.js';
 import { setLang } from '../js/i18n.js';
 
 test('модалка не закривається, якщо натиснули всередині, а відпустили на фоні', () => {
@@ -92,4 +92,41 @@ test('stars — десятковий знак і «новий» мовою ін�
   try {
     eq([uk, [stars(4.5, 3).textContent, stars(0).textContent]], [['★ 4,5 (3)', '★ новий'], ['★ 4.5 (3)', '★ new']]);
   } finally { setLang('uk'); }
+});
+
+test('replaceKeepingFocus: після перемальовування фокус і відкрите меню лишаються на тих самих місцях', () => {
+  const host = document.createElement('div');
+  document.body.append(host);
+  const build = () => [h('button', { type: 'button' }, 'A'), h('input', { type: 'checkbox' }),
+    h('details', {}, h('summary', {}, 'Меню'), h('a', { href: '#/x' }, 'X'))];
+  try {
+    host.replaceChildren(...build());
+    host.querySelector('details').open = true;
+    host.querySelector('input').focus();
+    replaceKeepingFocus(host, ...build());
+    eq(document.activeElement === host.querySelector('input'), true, 'фокус на новому перемикачі');
+    eq(host.querySelector('details').open, true, 'меню лишилось відкритим');
+  } finally { host.remove(); }
+});
+
+test('installMenuDismiss: меню закривається по Esc (фокус на кнопку), кліку поза ним і дії всередині', () => {
+  const box = document.createElement('div');
+  const menu = h('details', { class: 'account' }, h('summary', {}, 'Я'), h('button', { type: 'button' }, 'Вийти'));
+  const outside = h('button', { type: 'button' }, 'інше');
+  box.append(menu, outside);
+  document.body.append(box);
+  const off = installMenuDismiss('details.account');
+  try {
+    menu.open = true;
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    eq([menu.open, document.activeElement === menu.querySelector('summary')], [false, true], 'Esc');
+    menu.open = true;
+    outside.click();
+    eq(menu.open, false, 'клік поза меню');
+    menu.open = true;
+    menu.querySelector('button').click();
+    eq(menu.open, false, 'дія в меню');
+    menu.open = true;
+    menu.querySelector('summary').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+  } finally { off(); box.remove(); }
 });

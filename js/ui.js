@@ -132,3 +132,39 @@ const COVERS = { solar: 'assets/house-ses.webp', battery: 'assets/apartment.webp
 export function spotCover(spot) {
   return spot.photos?.[0] ?? COVERS[spot.source];
 }
+
+const FOCUSABLE = 'a[href], button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])';
+
+// Перемальовує вміст, не скидаючи фокус клавіатури й відкриті <details> (шапка оновлюється від кожної події:
+// без цього після «Блекауту» чи UA/EN фокус падав на <body>, а меню акаунта закривалося).
+// Відповідність — за порядковим номером елемента: структура до й після зазвичай та сама.
+export function replaceKeepingFocus(el, ...nodes) {
+  const focusables = () => [...el.querySelectorAll(FOCUSABLE)];
+  const index = focusables().indexOf(document.activeElement);
+  const open = [...el.querySelectorAll('details')].map((d) => d.open);
+  el.replaceChildren(...nodes);
+  const details = [...el.querySelectorAll('details')];
+  if (details.length === open.length) details.forEach((d, i) => { if (open[i]) d.open = true; });
+  if (index >= 0) focusables()[index]?.focus();
+}
+
+// Випадні меню на <details>: закриваються по Esc (фокус повертається на кнопку), кліку поза меню
+// і після дії всередині (посилання чи кнопка). Повертає функцію, що знімає слухачів.
+export function installMenuDismiss(selector) {
+  const onClick = (e) => {
+    for (const menu of document.querySelectorAll(`${selector}[open]`)) {
+      const inside = menu.contains(e.target);
+      if (!inside || (e.target.closest('a, button') && !e.target.closest('summary'))) menu.open = false;
+    }
+  };
+  const onKey = (e) => {
+    if (e.key !== 'Escape') return;
+    for (const menu of document.querySelectorAll(`${selector}[open]`)) {
+      menu.open = false;
+      menu.querySelector('summary')?.focus();
+    }
+  };
+  document.addEventListener('click', onClick);
+  document.addEventListener('keydown', onKey);
+  return () => { document.removeEventListener('click', onClick); document.removeEventListener('keydown', onKey); };
+}
