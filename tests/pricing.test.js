@@ -51,3 +51,8 @@ test('formatUAH і formatKwh англійською', () => {
     eq([formatUAH(360), formatUAH(2987.7), formatKwh(7.2)], [`360${NB}UAH`, `2,987.70${NB}UAH`, `7.2${NB}kWh`]);
   } finally { setLang('uk'); }
 });
+
+test('round2: половина копійки округлюється вгору і для великих сум; невідомий пристрій — без NaN', () => {
+  eq([round2(1.005), round2(10.075), round2(1234.565)], [1.01, 10.08, 1234.57]);
+  eq(estimateKwh(3.6, 2, 'unknown-device'), 7.2);
+});
