@@ -144,7 +144,7 @@ export function render(_params, root, store, session, userHistory, pilot) {
         h('label', { class: 'form-field' }, h('span', { class: 'field-label' }, t('Телефон')),
           h('input', { class: 'input', type: 'tel', autocomplete: 'tel', maxlength: 25, value: draft.phone ?? '', disabled: busy,
             placeholder: '+380 67 123 45 67', oninput: (e) => { draft.phone = e.target.value; } }),
-          h('span', { class: 'hint' }, t('Бачать лише гості з підтвердженим бронюванням ваших точок.')),
+          h('span', { class: 'hint' }, t('Бачать гості з бронюванням, а якщо ви обрали дзвінок чи месенджер — і всі, хто увійшов на сайт, кнопкою «Показати контакти».')),
           errors.phone && h('span', { class: 'field-error' }, errors.phone)),
         h('div', { class: 'form-field' }, h('span', { class: 'field-label' }, t('Ваша ціль')),
           h('div', { class: 'goal-choice' }, GOALS.map(([value, iconName, label]) =>
