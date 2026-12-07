@@ -130,3 +130,24 @@ test('installMenuDismiss: меню закривається по Esc (фокус
     menu.querySelector('summary').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
   } finally { off(); box.remove(); }
 });
+
+test('openModal: фокус переходить у вікно, Tab ходить по колу, після закриття фокус повертається; вікно має назву', () => {
+  const opener = h('button', { type: 'button' }, 'Відкрити');
+  document.body.append(opener);
+  opener.focus();
+  const content = h('div', {}, h('h2', {}, 'Забронювати'), h('input', { type: 'text' }), h('button', { type: 'button' }, 'Далі'));
+  const modal = openModal(content);
+  const dialog = document.querySelector('.modal-overlay:last-of-type .modal');
+  try {
+    eq(document.activeElement === content.querySelector('input'), true, 'фокус на першому полі');
+    const label = document.getElementById(dialog.getAttribute('aria-labelledby') ?? '');
+    eq(label?.textContent, 'Забронювати');
+    content.querySelector('button').focus();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }));
+    eq(document.activeElement === dialog.querySelector('.modal-close'), true, 'Tab з останнього — на перший');
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', shiftKey: true, bubbles: true, cancelable: true }));
+    eq(document.activeElement === content.querySelector('button'), true, 'Shift+Tab з першого — на останній');
+  } finally { modal.close(); }
+  eq(document.activeElement === opener, true, 'фокус повернувся на кнопку');
+  opener.remove();
+});

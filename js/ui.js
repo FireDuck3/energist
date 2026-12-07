@@ -27,6 +27,7 @@ function append(el, children) {
   }
 }
 
+let modalSeq = 0;
 // Відкриті модалки: прокрутку сторінки повертаємо, лише коли закрилась остання.
 const openModals = new Set();
 
@@ -49,7 +50,28 @@ export function openModal(content, { onClose, className = '' } = {}) {
     onpointerdown: (e) => { downOnOverlay = e.target === overlay; },
     onclick: (e) => { if (e.target === overlay && downOnOverlay) close(); },
   }, dialog);
-  const onKey = (e) => { if (e.key === 'Escape') close(); };
+  dialog.tabIndex = -1;
+  const opener = document.activeElement;
+  const topmost = () => [...document.querySelectorAll('.modal-overlay')].at(-1) === overlay;
+  const tabbable = () => [...dialog.querySelectorAll(FOCUSABLE)].filter((el) => !el.disabled && el.getClientRects().length);
+  const onKey = (e) => {
+    if (e.key === 'Escape') close();
+    // Tab не виходить за межі вікна: з останнього — на перший, і навпаки.
+    if (e.key !== 'Tab' || !topmost()) return;
+    const items = tabbable();
+    if (!items.length) { e.preventDefault(); dialog.focus(); return; }
+    const first = items[0], last = items.at(-1);
+    const inside = dialog.contains(document.activeElement);
+    if (e.shiftKey && (document.activeElement === first || !inside)) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && (document.activeElement === last || !inside)) { e.preventDefault(); first.focus(); }
+  };
+  // Назва вікна для читачів екрана — перший заголовок у вмісті.
+  const label = () => {
+    const heading = body.querySelector('h1, h2, h3');
+    if (!heading) { dialog.removeAttribute('aria-labelledby'); return; }
+    heading.id ||= `modal-title-${++modalSeq}`;
+    dialog.setAttribute('aria-labelledby', heading.id);
+  };
   let closed = false;
 
   function close() {
@@ -59,6 +81,8 @@ export function openModal(content, { onClose, className = '' } = {}) {
     openModals.delete(close);
     if (!openModals.size) document.body.classList.remove('modal-open');
     overlay.remove();
+    // Фокус — туди, звідки вікно відкрили (якщо та кнопка ще на сторінці).
+    if (opener?.isConnected && typeof opener.focus === 'function') opener.focus();
     onClose?.();
   }
 
@@ -66,7 +90,10 @@ export function openModal(content, { onClose, className = '' } = {}) {
   openModals.add(close);
   document.body.classList.add('modal-open');
   document.body.append(overlay);
-  return { close, body, setContent: (node) => body.replaceChildren(node) };
+  label();
+  // Фокус — на перше поле чи кнопку вмісту (не на «Закрити»), інакше на саме вікно.
+  (tabbable().find((el) => !el.classList.contains('modal-close')) ?? dialog).focus();
+  return { close, body, setContent: (node) => { body.replaceChildren(node); label(); } };
 }
 
 const prefersReducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
