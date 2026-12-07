@@ -39,6 +39,12 @@ export function spotPin(spot, { dimmed = false, selected = false } = {}) {
   });
 }
 
+// Виділяє пін, лише перемикаючи клас. Не через setIcon: той переписує вміст піна, і на телефоні тап
+// (mouseover → mousedown → click за мить) втрачав click — вікно точки не відкривалося.
+export function setPinSelected(el, on) {
+  el?.querySelector('.pin')?.classList.toggle('pin-selected', on);
+}
+
 // За часом Києва, з паузою й вихідними: «Відчинено до…», «Зачинено…», «На паузі», «Сьогодні вихідний».
 function openingLine(spot, now) {
   const { state, text } = availabilityLabel(spot, now);
@@ -339,7 +345,7 @@ export function render(_params, root, store, session, userHistory, pilot) {
     list.querySelector(`[data-id="${id}"]`)?.classList.toggle('highlight', on);
     const m = markers.find((x) => x.spot.id === id && !x.dimmed);
     if (!m) return;
-    m.marker.setIcon(spotPin(m.spot, { selected: on }));
+    setPinSelected(m.marker.getElement(), on);
     m.marker.setZIndexOffset(on ? 1000 : 0);
   };
 
