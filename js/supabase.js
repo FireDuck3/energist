@@ -116,7 +116,8 @@ export async function loadSupabase({ env = window } = {}) {
       auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, flowType: 'pkce' },
     });
     const auth = client.auth;
-    const oauthResult = await finishGoogleOAuth(auth);
+    // Promise, а не значення: обмін коду чекає createSession окремо від таймауту завантаження (js/auth.js).
+    const oauthResult = finishGoogleOAuth(auth);
 
     return {
       oauthResult,

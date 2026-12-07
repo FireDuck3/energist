@@ -275,3 +275,34 @@ test('verifyUser: мережа так і не піднялась — signedOut �
   const { s, calls } = await verifying('auth/network-request-failed', 5);
   eq([s.getState().status, s.getState().error, calls()], ['signedOut', 'auth/network-request-failed', 3]);
 });
+
+test('Google-вхід: обмін коду довший за таймаут бібліотеки — не «unavailable», результат входу є', async () => {
+  const f = fake({ profile: { name: 'Ірина', role: 'guest' } });
+  f.svc.oauthResult = new Promise((r) => setTimeout(() => r({ returned: true, error: null }), 30));
+  const s = createSession(async () => f.svc, { timeoutMs: 10, retryMs: 5 });
+  await new Promise((r) => setTimeout(r, 50));
+  eq(s.getState().status === 'unavailable', false);
+  eq(s.service.oauthResult, { returned: true, error: null });
+  await f.emit(user);
+  eq(s.getState().status, 'signedIn');
+});
+
+test('Google-вхід: обмін коду завис — помилка входу, сесія все одно слухає події', async () => {
+  const f = fake();
+  f.svc.oauthResult = new Promise(() => {});
+  const s = createSession(async () => f.svc, { timeoutMs: 10, retryMs: 5, oauthTimeoutMs: 10 });
+  await new Promise((r) => setTimeout(r, 40));
+  eq(s.service.oauthResult, { returned: true, error: 'auth/oauth-failed' });
+  await f.emit(null);
+  eq(s.getState().status, 'signedOut');
+});
+
+test('Google-вхід: обмін коду кинув виняток — помилка входу, сесія не зависає в loading', async () => {
+  const f = fake();
+  f.svc.oauthResult = Promise.reject(new Error('boom'));
+  const s = createSession(async () => f.svc, { timeoutMs: 10, retryMs: 5 });
+  await new Promise((r) => setTimeout(r, 20));
+  eq(s.service.oauthResult, { returned: true, error: 'auth/oauth-failed' });
+  await f.emit(null);
+  eq(s.getState().status, 'signedOut');
+});

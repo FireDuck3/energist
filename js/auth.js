@@ -53,8 +53,9 @@ const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const TRANSIENT = new Set(['auth/network-request-failed', 'auth/unknown']);
 const SIGNED = ['needsProfile', 'signedIn', 'demo'];
 
-// timeoutMs — скільки чекати бібліотеку (поганий Wi-Fi), retryMs — пауза перед повторним читанням профілю.
-export function createSession(loadService, { timeoutMs = 8000, retryMs = 1000 } = {}) {
+// timeoutMs — скільки чекати бібліотеку (поганий Wi-Fi), retryMs — пауза перед повторним читанням профілю,
+// oauthTimeoutMs — скільки чекати обмін Google-коду на сесію після повернення з Google.
+export function createSession(loadService, { timeoutMs = 8000, retryMs = 1000, oauthTimeoutMs = 30000 } = {}) {
   let state = { status: 'loading', user: null, profile: null };
   let service = null;
   let pending = null; // { action, reason, waiting } — одна відкладена дія, нова замінює стару
@@ -95,6 +96,13 @@ export function createSession(loadService, { timeoutMs = 8000, retryMs = 1000 } 
       resolveReady();
       return;
     }
+    // Обмін одноразового Google-коду — мережевий запит; він не повинен згоряти в таймауті бібліотеки.
+    // Чекаємо його окремо (з власним лімітом) до підписки, щоб перша подія вже несла нового користувача.
+    service.oauthResult = await Promise.race([
+      Promise.resolve(service.oauthResult ?? { returned: false, error: null })
+        .catch(() => ({ returned: true, error: 'auth/oauth-failed' })),
+      delay(oauthTimeoutMs).then(() => ({ returned: true, error: 'auth/oauth-failed' })),
+    ]);
     service.onUser(async (user) => {
       const seq = ++userSeq;
       if (!user) {
