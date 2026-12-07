@@ -53,7 +53,7 @@ function spotCard(spot, { blackout, now, origin }) {
     h('img', { class: 'spot-thumb', src: spotCover(spot), alt: '', loading: 'lazy' }),
     h('div', { class: 'spot-info' },
       h('div', { class: 'spot-top' },
-        h('span', { class: `source-badge source-${spot.source}` }, withIcon(SOURCES[spot.source].icon, SOURCES[spot.source].label, { size: 14 })),
+        h('span', { class: `source-badge source-${spot.source}` }, withIcon(SOURCES[spot.source].icon, t(SOURCES[spot.source].label), { size: 14 })),
         stars(spotRating(spot), spot.reviews.length)),
       h('h3', { class: 'spot-title' }, spot.title,
         spot.verified ? h('span', { class: 'verified-badge verified-sm', title: t('WattWay перевірив точку на місці') }, '✓') : ''),
@@ -67,6 +67,13 @@ function spotCard(spot, { blackout, now, origin }) {
 
 // Головне про господаря у вікні точки: ім'я, перевірка, стаж, статус, канали зв'язку й контакти
 // (увійшлим — кнопкою «Показати контакти», див. host-contacts.js).
+// Ключ кешу картки господаря: точка + акаунт. Після входу картка інша (з контактами), а відкриті одним
+// акаунтом контакти не повинні дістатися іншому, що увійшов на тому ж пристрої, — інакше обхід денного ліміту.
+export function hostCardKey(spot, state) {
+  const account = state?.status === 'signedIn' ? state.user?.uid ?? '' : '';
+  return `${spot.id}:${account}`;
+}
+
 function hostBlock(spot, card, signedIn, { session, pilot, onRevealed } = {}) {
   const status = availabilityLabel(spot, new Date());
   return h('div', { class: 'popup-host' },
@@ -342,7 +349,7 @@ export function render(_params, root, store, session, userHistory, pilot) {
   function privatePopup(spot) {
     const signedIn = session?.getState?.().status === 'signedIn';
     if (!spot.pilot || !pilot?.hostCard) return popupContent(spot);
-    const key = `${spot.id}:${signedIn}`; // після входу картка інша — з контактами
+    const key = hostCardKey(spot, session?.getState?.());
     const refit = () => {
       const popup = markers.find((m) => m.spot.id === spot.id && !m.dimmed)?.marker.getPopup();
       if (popup?.isOpen()) fitPopup(popup);
@@ -467,6 +474,8 @@ export function render(_params, root, store, session, userHistory, pilot) {
     setNote('');
     if (best.station) { showStation(best.station); return; }
     const m = markers.find((x) => x.spot === best.spot && !x.dimmed);
+    // У режимі «Список» карта схована — без перемикання вікно точки відкрилося б невидимим.
+    if (view !== 'map') { view = 'map'; paintView(); }
     map?.setView([best.spot.lat, best.spot.lng], 15, { animate: false });
     m?.marker.openPopup();
     list.querySelector(`[data-id="${best.spot.id}"]`)?.scrollIntoView?.({ block: 'nearest' });
