@@ -38,7 +38,8 @@ test('revealOnScroll: з «менше руху» нічого не ховає', 
 });
 
 test("revealOnScroll: блок у полі зору з'являється", async () => {
-  const el = h('div', { style: 'height: 20px' });
+  // fixed — блок у полі зору незалежно від того, куди інші тести прокрутили сторінку (фокус прокручує).
+  const el = h('div', { style: 'position: fixed; top: 0; left: 0; width: 20px; height: 20px' });
   document.body.prepend(el);
   const stop = revealOnScroll([el], { reduce: false });
   try {
