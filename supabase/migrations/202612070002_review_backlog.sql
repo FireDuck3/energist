@@ -1,5 +1,7 @@
 -- Знахідки ревю 2026-12-07 (решта): бронювання точки на паузі й доступ заблокованого акаунта.
 
+begin;
+
 -- ---- 1. Точку на паузі не можна забронювати навіть «у гонці» ----
 -- request_pilot_booking перевіряє paused без блокування: якщо господар ставить паузу в ту ж мить,
 -- запит проскакував. Тригер уже блокує рядок точки (for share) — додаємо до його умови паузу,
@@ -41,3 +43,5 @@ create policy "Read pilot points" on public.pilot_spots for select to anon, auth
  using ((owner_id = auth.uid() and (select public.account_is_active()))
   or (archived_at is null and hidden_at is null and not owner_blocked
    and (not paused or public.has_active_pilot_booking(id))));
+
+commit;

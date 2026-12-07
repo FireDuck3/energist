@@ -109,6 +109,7 @@ export function render(_params, root, store, session, userHistory, pilot) {
   };
   function update() {
     const { status, user, profile } = session.getState();
+    redrawForm = () => {}; // форми попереднього стану вже немає; нову форму підставить гілка signedIn
     if (status === 'loading') {
       root.replaceChildren(h('div', { class: 'container gate muted' }, t('Завантаження…')));
       return;
@@ -135,10 +136,14 @@ export function render(_params, root, store, session, userHistory, pilot) {
       return;
     }
 
-    draft ??= { name: profile.name, role: profile.role, phone: phoneSaved ?? profile.phone ?? '' };
     const box = h('div');
 
     function draw() {
+      // Після успішного збереження draft = null — беремо щойно збережений профіль із сесії.
+      if (!draft) {
+        const saved = session.getState().profile ?? profile;
+        draft = { name: saved.name, role: saved.role, phone: phoneSaved ?? saved.phone ?? '' };
+      }
       box.replaceChildren(
         h('label', { class: 'form-field' }, h('span', { class: 'field-label' }, t('Юзернейм')),
           h('input', { class: 'input', type: 'text', maxlength: 60, value: draft.name, disabled: busy,
@@ -184,7 +189,9 @@ export function render(_params, root, store, session, userHistory, pilot) {
         else notify(t('Не вдалося зберегти профіль — перевірте інтернет'), { kind: 'error' });
       } finally {
         busy = false;
-        if (draft) redrawForm(); // актуальна форма — можливо, вже не та, з якої натиснули «Зберегти»
+        // Актуальна форма — можливо, вже не та, з якої натиснули «Зберегти»: сесія могла
+        // перемалювати її під час запиту (і saveProfile так робить завжди), тож малюємо завжди.
+        redrawForm();
       }
     }
 

@@ -24,6 +24,12 @@ function load() {
   window.gtag = function gtag() { window.dataLayer.push(arguments); }; // eslint-disable-line prefer-rest-params
   window.gtag('js', new Date());
   window.gtag('config', GA4_ID, { page_location: cleanLocation(location.href) });
+  // SPA на хеш-маршрутах: адресу оновлюємо при кожному переході, інакше події й page_view
+  // з історії отримають або першу сторінку, або сиру адресу з ідентифікаторами. Слухачі ставимо
+  // до завантаження gtag.js, тож вони спрацьовують раніше за його власні.
+  const sync = () => window.gtag('set', { page_location: cleanLocation(location.href) });
+  window.addEventListener('popstate', sync);
+  window.addEventListener('hashchange', sync);
   const s = document.createElement('script');
   s.async = true;
   s.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(GA4_ID)}`;

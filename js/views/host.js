@@ -301,7 +301,10 @@ export function openAddSpot(store, hostName, publish, existing = null, { pilot =
       h('button', { type: 'submit', class: 'btn btn-primary btn-lg' }, existing ? t('Зберегти') : t('Додати на карту'))));
 
   let map = null;
-  const modal = openModal(form, { className: 'modal-wide', onClose: () => map?.remove() });
+  const modal = openModal(form, { className: 'modal-wide', onClose: () => {
+    map?.remove();
+    if (avatarImg.src.startsWith('blob:')) URL.revokeObjectURL(avatarImg.src); // прев'ю більше не потрібне
+  } });
 
   // Точне місце власної точки не завантажилось (видно лише центр зони) — поки господар не клікнув
   // на карті, координат не надсилаємо, і сервер лишає справжні (див. update_pilot_spot).
@@ -502,7 +505,10 @@ export function openPhotos(spot, pilot) {
   const error = h('p', { class: 'field-error form-error', role: 'alert', hidden: true });
   const body = h('div', { class: 'wizard-body' });
   const modal = openModal(h('div', { class: 'wizard' },
-    h('p', { class: 'eyebrow' }, t(spot.title)), h('h2', {}, t('Фото точки')), body), { className: 'modal-wide' });
+    h('p', { class: 'eyebrow' }, t(spot.title)), h('h2', {}, t('Фото точки')), body), { className: 'modal-wide',
+    // Прев'ю щойно завантажених фото (blob:) звільняємо, коли вікно закрито: далі точка показує фото зі сховища.
+    onClose: () => blobs.forEach((u) => URL.revokeObjectURL(u)) });
+  const blobs = new Set();
   const fail = (text) => { error.textContent = text; error.hidden = false; };
   // Одна операція за раз: паралельні збереження перезаписували б список фото одне одного.
   let loading = false;
@@ -530,7 +536,9 @@ export function openPhotos(spot, pilot) {
       for (const file of ok) {
         try {
           const blob = await resizeImage(file);
-          uploaded.push({ path: await pilot.uploadPhoto(spot, blob, blob.type), url: URL.createObjectURL(blob) });
+          const url = URL.createObjectURL(blob);
+          blobs.add(url);
+          uploaded.push({ path: await pilot.uploadPhoto(spot, blob, blob.type), url });
         } catch (e) {
           console.error('photo upload failed', file.name, e);
           messages.push(e?.code === 'photo/too-large'

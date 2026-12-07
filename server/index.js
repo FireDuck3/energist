@@ -36,13 +36,13 @@ function readJson(req) {
   });
 }
 
-// Адреса клієнта для лімітів. Render стоїть за Cloudflare, а той сам виставляє CF-Connecting-IP
-// (і True-Client-IP), перетираючи те, що надіслав клієнт. X-Forwarded-For Render лише доповнює,
-// тож його першу адресу клієнт може підробити — це запасний варіант (і для того є загальний ліміт).
+// Адреса клієнта для лімітів. Render стоїть за Cloudflare, а той сам виставляє CF-Connecting-IP,
+// перетираючи те, що надіслав клієнт. Без нього (запит в обхід Cloudflare) беремо останню адресу
+// X-Forwarded-For — її дописав проксі, тоді як перші клієнт може підробити.
 export const clientIp = (req) => {
-  const single = (name) => String(req.headers[name] ?? '').trim();
-  return single('cf-connecting-ip') || single('true-client-ip')
-    || String(req.headers['x-forwarded-for'] ?? '').split(',')[0].trim() || req.socket?.remoteAddress || '';
+  const cf = String(req.headers['cf-connecting-ip'] ?? '').trim();
+  const forwarded = String(req.headers['x-forwarded-for'] ?? '').split(',').map((x) => x.trim()).filter(Boolean).at(-1);
+  return cf || forwarded || req.socket?.remoteAddress || '';
 };
 
 export function createApp({ config, handle, verify, log = console.log, now = Date.now }) {

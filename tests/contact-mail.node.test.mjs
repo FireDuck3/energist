@@ -400,8 +400,10 @@ test('клієнт: мережевий збій — один повтор з т�
 test('clientIp: адреса від Cloudflare важливіша за X-Forwarded-For, який клієнт може підробити', () => {
   const req = (headers) => ({ headers, socket: { remoteAddress: '10.0.0.1' } });
   assert.equal(clientIp(req({ 'cf-connecting-ip': '203.0.113.9', 'x-forwarded-for': '1.2.3.4, 203.0.113.9' })), '203.0.113.9');
-  assert.equal(clientIp(req({ 'true-client-ip': '203.0.113.8', 'x-forwarded-for': '1.2.3.4' })), '203.0.113.8');
-  assert.equal(clientIp(req({ 'x-forwarded-for': '198.51.100.5, 10.1.1.1' })), '198.51.100.5');
+  // True-Client-IP клієнт може надіслати сам — йому не віримо; з X-Forwarded-For — остання адреса (дописав проксі).
+  assert.equal(clientIp(req({ 'true-client-ip': '203.0.113.8', 'x-forwarded-for': '1.2.3.4' })), '1.2.3.4');
+  assert.equal(clientIp(req({ 'x-forwarded-for': '6.6.6.6, 198.51.100.5' })), '198.51.100.5');
+  assert.equal(clientIp(req({ 'x-forwarded-for': ' , ' })), '10.0.0.1');
   assert.equal(clientIp(req({})), '10.0.0.1');
 });
 

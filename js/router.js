@@ -20,8 +20,10 @@ export function startRouter(routes, root, { onChange } = {}) {
       location.replace('#/map');
       return;
     }
-    if (typeof cleanup === 'function') cleanup();
-    cleanup = null; // уже виконана — вдруге не викликаємо, навіть якщо наступна в'юшка впаде
+    // Обнуляємо до виклику: збій прибирання не повинен повторюватися на кожному наступному переході.
+    const done = cleanup;
+    cleanup = null;
+    try { if (typeof done === 'function') done(); } catch (error) { console.error(error); }
     root.replaceChildren();
     if (scroll) window.scrollTo(0, 0);
     try {

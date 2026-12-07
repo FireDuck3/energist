@@ -152,3 +152,13 @@ test('openModal: фокус переходить у вікно, Tab ходить
   eq(document.activeElement === opener, true, 'фокус повернувся на кнопку');
   opener.remove();
 });
+
+test('openModal: Esc закриває лише верхнє з двох вікон', () => {
+  let closedA = 0, closedB = 0;
+  const a = openModal(document.createElement('div'), { onClose: () => closedA++ });
+  openModal(document.createElement('div'), { onClose: () => closedB++ });
+  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  const after = [closedA, closedB];
+  a.close();
+  eq(after, [0, 1]);
+});

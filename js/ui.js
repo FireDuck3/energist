@@ -55,9 +55,10 @@ export function openModal(content, { onClose, className = '' } = {}) {
   const topmost = () => [...document.querySelectorAll('.modal-overlay')].at(-1) === overlay;
   const tabbable = () => [...dialog.querySelectorAll(FOCUSABLE)].filter((el) => !el.disabled && el.getClientRects().length);
   const onKey = (e) => {
+    if (!topmost()) return; // клавіші — лише верхньому вікну: Esc закриває одне, а не всі
     if (e.key === 'Escape') close();
     // Tab не виходить за межі вікна: з останнього — на перший, і навпаки.
-    if (e.key !== 'Tab' || !topmost()) return;
+    if (e.key !== 'Tab') return;
     const items = tabbable();
     if (!items.length) { e.preventDefault(); dialog.focus(); return; }
     const first = items[0], last = items.at(-1);
