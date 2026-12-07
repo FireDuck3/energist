@@ -60,3 +60,24 @@ test('кабінет у демо-режимі й без входу — англ�
     }
   } finally { setLang('uk'); }
 });
+
+test('профіль: подія сесії посеред збереження не розблоковує кнопку «Зберегти»', async () => {
+  let listener = () => {};
+  let finish;
+  const s = {
+    getState: () => ({ status: 'signedIn', user: { uid: 'u1', email: 'a@b.ua' }, profile: { name: 'Оля', role: 'guest', phone: null } }),
+    subscribe: (fn) => { listener = fn; return () => {}; },
+    service: { savePhone: async () => {} },
+    saveProfile: () => new Promise((r) => { finish = r; }),
+  };
+  const root = document.createElement('div');
+  const cleanup = render({}, root, { reset() {} }, s, userHistory, pilot);
+  try {
+    const saveBtn = () => [...root.querySelectorAll('button')].find((b) => /Зберегти|Зачекайте/.test(b.textContent));
+    saveBtn().click();
+    await Promise.resolve();
+    listener(); // supabase-js повідомив про зміну сесії, поки запит ще йде
+    eq(saveBtn().disabled, true, 'кнопка лишається заблокованою');
+    finish();
+  } finally { cleanup?.(); }
+});
