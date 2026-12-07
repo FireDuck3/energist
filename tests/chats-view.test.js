@@ -60,3 +60,31 @@ test('відкрита розмова англійською: шапка, мен
     }
   } finally { setLang('uk'); }
 });
+
+test('чат у фоновій вкладці не позначає повідомлення прочитаними, доки вкладку не відкрили', async () => {
+  const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Kyiv' }).format(new Date(Date.now() + 86400000));
+  const chat = { id: 'c1', owner_id: 'host', guest_id: 'me', status: 'confirmed', counterpart_name: 'Оля', spot_title: 'Дах',
+    slot: `["${day} 10:00:00","${day} 12:00:00")`, created_at: '2026-11-17T09:00:00Z', unread_count: 1 };
+  let marks = 0;
+  const service = {
+    listMessages: async () => [{ id: 'm1', booking_id: 'c1', author_id: 'host', body: 'Привіт', created_at: new Date().toISOString() }],
+    listReviews: async () => [], listChatReads: async () => null, markBookingRead: async () => { marks++; },
+    subscribeToChat: () => () => {}, subscribeToReads: () => () => {}, openTypingChannel: () => ({ sendTyping() {}, close() {} }),
+  };
+  const s = { getState: () => ({ status: 'signedIn', user: { uid: 'me' } }), subscribe: () => () => {}, requireAuth() {}, service };
+  Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
+  const root = document.createElement('div');
+  let cleanup = () => {};
+  try {
+    cleanup = render({ id: 'c1' }, root, null, s, null, { ...pilot([chat]), act: async () => {} });
+    await new Promise((r) => setTimeout(r, 50));
+    eq(marks, 0, 'вкладка схована');
+    Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+    await new Promise((r) => setTimeout(r, 50));
+    eq(marks, 1, 'вкладку відкрили');
+  } finally {
+    delete document.visibilityState;
+    cleanup();
+  }
+});
