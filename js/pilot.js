@@ -37,7 +37,11 @@ export function createPilot(session, store, { notifications = bellList } = {}) {
 
   async function refresh() {
     const service = session.service;
-    if (!service?.listPilotSpots) return;
+    if (!service?.listPilotSpots) {
+      // Supabase не завантажився: точок не буде — сторінка точки не повинна чекати їх вічно.
+      if (session.getState().status !== 'loading' && !store.getState().pilotReady) store.setPilotSpots([]);
+      return;
+    }
     const request = ++seq;
     const account = uid();
     try {
@@ -53,6 +57,10 @@ export function createPilot(session, store, { notifications = bellList } = {}) {
         const changed = JSON.stringify(points.value) !== JSON.stringify(spots);
         spots = points.value;
         if (changed || !store.getState().pilotReady) store.setPilotSpots(spots.filter(spot => !spot.archivedAt && !spot.hiddenAt));
+      } else if (!store.getState().pilotReady) {
+        // Перше завантаження впало: показуємо «точки не знайдено», а не вічне «Завантаження…».
+        // Наступне вдале опитування (раз на хвилину) домалює точки.
+        store.setPilotSpots([]);
       }
       if (requests.status === 'fulfilled') bookings = requests.value;
       // Без міграції чатів (або при збої) список чатів будується з бронювань, без лічильників.
