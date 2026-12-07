@@ -1,5 +1,5 @@
 import { nameInitial } from './credentials.js';
-import { initAnalytics } from './analytics.js';
+import { initAnalytics, analyticsEnabled, resetAnalyticsConsent } from './analytics.js';
 import { createPilot } from './pilot.js';
 import * as chats from './views/chats.js';
 import { unreadLabel } from './chats.js';
@@ -85,6 +85,8 @@ function renderFooter() {
     h('div', { class: 'container footer-inner' },
       h('span', {}, t('WattWay · Вінниця, 2026')),
       h('a', { class: 'footer-link', href: '#/privacy' }, t('Політика конфіденційності')),
+      // Згоду на аналітику можна відкликати так само легко, як і дати.
+      analyticsEnabled && h('button', { type: 'button', class: 'footer-link link-button', onclick: resetAnalyticsConsent }, t('Налаштування cookies')),
       // Статичні сторінки для пошуковиків (scripts/seo/build.mjs) — звичайні посилання, їх бачить Google.
       h('nav', { class: 'footer-pages', 'aria-label': t('Розділи сайту') }, SEO_PAGES.map(([href, label]) =>
         h('a', { class: 'footer-link', href }, t(label)))),

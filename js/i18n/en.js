@@ -32,6 +32,7 @@ export const EN = {
   'Бронювання': 'Bookings',
   'WattWay · Вінниця, 2026': 'WattWay · Vinnytsia, 2026',
   'Політика конфіденційності': 'Privacy policy',
+  'Налаштування cookies': 'Cookie settings',
   'Підтримка': 'Support',
   'Розділи сайту': 'Site sections',
   'Зарядні станції': 'Charging stations',

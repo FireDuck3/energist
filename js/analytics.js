@@ -8,13 +8,22 @@ const read = () => { try { return localStorage.getItem(KEY); } catch { return nu
 const save = (v) => { try { localStorage.setItem(KEY, v); } catch { /* приватний режим: питаємо знову */ } };
 let loaded = false;
 
+// Адреса для GA без ідентифікаторів: #/chats/<uuid> → #/chats/:id, без query (там бувають мітки й токени).
+export function cleanLocation(href) {
+  const url = new URL(href);
+  const hash = url.hash.replace(/\?.*$/, '').replace(/\/(?:[0-9a-f-]{36}|\d+)(?=\/|$)/gi, '/:id');
+  return `${url.origin}${url.pathname}${hash}`;
+}
+
 function load() {
-  if (loaded || !GA4_ID) return;
+  if (!GA4_ID) return;
+  window[`ga-disable-${GA4_ID}`] = false; // згоду могли відкликати й надати знову
+  if (loaded) return;
   loaded = true;
   window.dataLayer = window.dataLayer || [];
   window.gtag = function gtag() { window.dataLayer.push(arguments); }; // eslint-disable-line prefer-rest-params
   window.gtag('js', new Date());
-  window.gtag('config', GA4_ID);
+  window.gtag('config', GA4_ID, { page_location: cleanLocation(location.href) });
   const s = document.createElement('script');
   s.async = true;
   s.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(GA4_ID)}`;
@@ -48,6 +57,17 @@ function banner() {
   no.addEventListener('click', () => { save('denied'); box.remove(); });
   box.append(text, yes, no);
   document.body.append(box);
+}
+
+// Відкликати чи змінити згоду (посилання «Налаштування cookies» у підвалі): GA одразу перестає
+// надсилати дані на цій сторінці, а банер питає знову.
+export const analyticsEnabled = Boolean(GA4_ID);
+export function resetAnalyticsConsent() {
+  try { localStorage.removeItem(KEY); } catch { /* приватний режим */ }
+  if (!GA4_ID) return;
+  window[`ga-disable-${GA4_ID}`] = true;
+  document.querySelector('.consent-banner')?.remove();
+  banner();
 }
 
 export function initAnalytics() {
