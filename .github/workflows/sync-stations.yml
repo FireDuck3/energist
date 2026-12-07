@@ -7,6 +7,11 @@ on:
     - cron: '43 3 * * *'
   workflow_dispatch:
 
+# Ручний запуск чекає, поки завершиться нічний, а не пише в ту саму таблицю паралельно.
+concurrency:
+  group: sync-stations
+  cancel-in-progress: false
+
 permissions:
   contents: read
 

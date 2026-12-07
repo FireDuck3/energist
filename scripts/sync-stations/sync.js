@@ -11,6 +11,9 @@ export const MAX_MISSED_RUNS = 3;
 // бита відповідь чи зміна формату API інакше за 3 запуски вимкнула б майже всі станції й SEO-сторінки.
 export const MIN_YIELD = 0.5;
 export const MIN_YIELD_BASELINE = 20;
+// OCM віддає не більше maxresults записів. Рівно стільки — відповідь, імовірно, обрізана:
+// станції за межею вважалися б зниклими й за 3 запуски вимкнулися б. Тоді з OCM нічого не вимикаємо.
+export const OCM_LIMIT = 20000;
 
 const inBox = (s, b) => s.lat >= b.south && s.lat <= b.north && s.lng >= b.west && s.lng <= b.east;
 // Overpass відхиляє запити без описового User-Agent (HTTP 406); OCM теж просить ідентифікувати клієнта.
@@ -36,8 +39,8 @@ async function fetchJson(fetchImpl, url, init, sleep, tries = 3) {
   throw new Error(last);
 }
 
-export function fetchOcm({ fetchImpl, apiKey, sleep = defaultSleep }) {
-  const url = `https://api.openchargemap.io/v3/poi/?output=json&countrycode=UA&maxresults=20000&compact=false&verbose=false&key=${encodeURIComponent(apiKey)}`;
+export function fetchOcm({ fetchImpl, apiKey, sleep = defaultSleep, limit = OCM_LIMIT }) {
+  const url = `https://api.openchargemap.io/v3/poi/?output=json&countrycode=UA&maxresults=${limit}&compact=false&verbose=false&key=${encodeURIComponent(apiKey)}`;
   return fetchJson(fetchImpl, url, { headers: HEADERS }, sleep);
 }
 
@@ -53,10 +56,10 @@ export async function fetchOsm({ fetchImpl, sleep = defaultSleep }) {
 const rowKey = (r) => `${r.source}/${r.external_id}`;
 const pairKeys = (r) => (r.sources ?? []).map((s) => `${s.source}:${s.external_id}`);
 
-export async function syncStations({ fetchImpl, supabase, apiKey, bbox = BBOX, now = new Date(), sleep = defaultSleep }) {
+export async function syncStations({ fetchImpl, supabase, apiKey, bbox = BBOX, now = new Date(), sleep = defaultSleep, ocmLimit = OCM_LIMIT }) {
   const results = {};
   const jobs = {
-    ocm: { fetch: () => fetchOcm({ fetchImpl, apiKey, bbox, sleep }), normalize: normalizeOcm },
+    ocm: { fetch: () => fetchOcm({ fetchImpl, apiKey, bbox, sleep, limit: ocmLimit }), normalize: normalizeOcm, limit: ocmLimit },
     osm: { fetch: () => fetchOsm({ fetchImpl, bbox, sleep }), normalize: normalizeOsm },
   };
   const collected = [];
@@ -71,7 +74,9 @@ export async function syncStations({ fetchImpl, supabase, apiKey, bbox = BBOX, n
         const s = job.normalize(item);
         if (s && inBox(s, bbox)) collected.push(s); else r.skipped++;
       }
-      succeeded.add(name);
+      // Обрізану відповідь записуємо, але записи джерела не вимикаємо й не рахуємо їм промахів.
+      if (job.limit && raw.length >= job.limit) r.error = `відповідь досягла ліміту ${job.limit} — імовірно, обрізана`;
+      else succeeded.add(name);
     } catch (e) {
       r.error = e.message;
     }
@@ -79,7 +84,7 @@ export async function syncStations({ fetchImpl, supabase, apiKey, bbox = BBOX, n
   }
 
   try {
-  const active = succeeded.size ? await supabase.listActive() : [];
+  const active = collected.length ? await supabase.listActive() : [];
   for (const name of [...succeeded]) {
     const prev = active.filter((r) => (r.sources ?? []).some((s) => s.source === name)).length;
     const got = collected.filter((s) => s.source === name).length;

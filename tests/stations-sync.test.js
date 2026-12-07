@@ -1,5 +1,5 @@
 import { test, eq } from './runner.js';
-import { syncStations, BBOX, MIN_YIELD, MIN_YIELD_BASELINE } from '../scripts/sync-stations/sync.js';
+import { syncStations, BBOX, MIN_YIELD, MIN_YIELD_BASELINE, OCM_LIMIT } from '../scripts/sync-stations/sync.js';
 import { OCM_POI, OCM_NO_COORDS, OSM_NODE } from './fixtures/stations.js';
 
 const res = (status, body) => ({ ok: status >= 200 && status < 300, status, json: async () => body });
@@ -121,7 +121,7 @@ const osmRows = (n, missed = 0) => Array.from({ length: n }, (_, i) => ({ id: `r
 const osmElements = (k) => Array.from({ length: k }, (_, i) => ({ ...OSM_NODE, id: 1000 + i, lat: 48 + i * 0.05, lon: 30 }));
 
 test('sync: джерело віддало підозріло мало станцій — нічого з нього не вимикаємо, run з помилкою', async () => {
-  eq([MIN_YIELD, MIN_YIELD_BASELINE], [0.5, 20]);
+  eq([MIN_YIELD, MIN_YIELD_BASELINE, OCM_LIMIT], [0.5, 20, 20000]);
   const db = fakeDb(osmRows(30, 2));
   const out = await run({ fetchImpl: fakeFetch({ osm: res(200, { elements: osmElements(1) }) }), supabase: db });
   eq(out.ok, false);
@@ -140,4 +140,15 @@ test('sync: прийшла половина й більше — звичайна
   const out = await run({ fetchImpl: fakeFetch({ osm: res(200, { elements: osmElements(20) }) }), supabase: db });
   eq(out.results.osm.error ?? null, null);
   eq(db.missed.length, 10);
+});
+
+test('sync: OCM віддав рівно ліміт — відповідь, імовірно, обрізана: нічого з OCM не вимикаємо, run з помилкою', async () => {
+  const gone = { id: 'gone', source: 'ocm', external_id: '999999', sources: [{ source: 'ocm', external_id: '999999' }], missed_runs: 2 };
+  const db = fakeDb([gone]);
+  const seen = [];
+  const out = await run({ ocmLimit: 2, fetchImpl: fakeFetch({ ocm: res(200, [OCM_POI, OCM_POI]), seen }), supabase: db });
+  eq(seen.find((u) => u.includes('openchargemap')).includes('maxresults=2&'), true);
+  eq(/ліміт/.test(out.results.ocm.error ?? ''), true, out.results.ocm.error);
+  eq([db.deactivated, db.missed], [[], []]);
+  eq(db.upserts.some((r) => r.sources.some((s) => s.source === 'ocm')), true, 'отримані станції все одно записано');
 });
