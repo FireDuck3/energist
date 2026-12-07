@@ -1,5 +1,5 @@
 import { test, eq } from './runner.js';
-import { stationPopup, hostCardKey, setPinSelected } from '../js/views/map.js';
+import { stationPopup, hostCardKey, setPinSelected, stationPopups } from '../js/views/map.js';
 
 const ST = { id: 's1', name: 'ЕлектроДрайв', operator: 'ЕлектроДрайв', connectors: [{ type: 'type2' }],
   operator_url: 'https://example.com/app', status: 'unknown', updated_at: '2026-11-26T10:00:00Z', source: 'ocm', lat: 49.2, lng: 28.4 };
@@ -37,3 +37,32 @@ test('setPinSelected: виділення піна не підміняє вузо
   eq(pin.classList.contains('pin-selected'), false);
   setPinSelected(null, true); // маркер ще не на карті — без збою
 });
+
+// Leaflet підвантажуємо лише на цей тест і прибираємо після: інші тести перевіряють сторінки без карти.
+async function withLeaflet(fn) {
+  const had = 'L' in window;
+  if (!had) {
+    await new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = '../vendor/leaflet/leaflet.js';
+      s.onload = resolve; s.onerror = () => reject(new Error('leaflet.js не завантажився'));
+      document.head.append(s);
+    });
+  }
+  const el = document.createElement('div');
+  el.style.cssText = 'position:absolute;left:-9999px;width:300px;height:300px';
+  document.body.append(el);
+  const map = L.map(el).setView([49.23, 28.47], 15);
+  try { await fn(map); } finally { map.remove(); el.remove(); if (!had) delete window.L; }
+}
+
+test('stationPopups: вікно станції не закривається, коли кластер прибирає маркер за краєм карти (телефон)', () => withLeaflet((map) => {
+  const st = { id: 's1', lat: 49.23, lng: 28.47 };
+  const marker = L.marker([st.lat, st.lng]).addTo(map);
+  const popups = stationPopups(map, (s) => { const d = document.createElement('div'); d.textContent = s.id; return d; });
+  popups.open(st);
+  eq(popups.isOpenFor(st), true);
+  marker.remove(); // так робить markercluster на телефоні з маркером, що виїхав за край після зсуву карти
+  eq(popups.isOpenFor(st), true, 'вікно лишилось відкритим');
+  eq(popups.isOpenFor({ id: 's2' }), false);
+}));

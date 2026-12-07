@@ -167,6 +167,25 @@ function stationCard(st, onShow, origin, session) {
       ...stationDetails(st), stationActions(st, session)));
 }
 
+// Вікно публічної станції відкриваємо на самій карті, а не прив'язаним до маркера. На телефоні
+// markercluster прибирає маркери, щойно ті виїдуть за край карти (без запасу, як на десктопі), а Leaflet
+// разом із маркером закриває і його вікно. Відкрите вікно зсуває карту, щоб уміститися, — і низько
+// розташована станція виїжджала за край: вікно закривалося одразу після тапу.
+export function stationPopups(map, content) {
+  const popup = L.popup({ closeButton: false, minWidth: 240 });
+  let current = null;
+  popup.on('remove', () => { current = null; });
+  return {
+    popup,
+    open(st) {
+      popup.close(); // інша станція — заново відкриваємо, щоб спрацював popupopen (вписування в карту)
+      current = st.id; // до openOn: на popupopen вікно вже має знати свою станцію
+      popup.setLatLng([st.lat, st.lng]).setContent(content(st)).openOn(map);
+    },
+    isOpenFor: (st) => current === st.id && popup.isOpen(),
+  };
+}
+
 const ZONE_MIN_ZOOM = 14;
 const STATION_PANE = 'stations';
 
@@ -417,12 +436,12 @@ export function render(_params, root, store, session, userHistory, pilot) {
     if (!map || !m) return;
     if (view !== 'map') { view = 'map'; paintView(); }
     map.setView([st.lat, st.lng], 18, { animate: false }); // на цьому масштабі кластери вже розгорнуті
-    m.marker.openPopup();
+    stationPops.open(st);
   };
   // Знімок містить лише коротке; повну картку (адреса, оператор, джерела) довантажуємо при відкритті.
   const details = new Map();
   const inflight = new Map(); // id → Promise, щоб повторні відкриття не робили зайвих запитів
-  function lazyPopup(st, marker) {
+  function lazyPopup(st) {
     const box = h('div', {}, stationPopup(details.get(st.id) ?? st, session));
     if (st.compact && !details.has(st.id)) {
       box.append(h('p', { class: 'muted st-loading' }, t('Завантаження…')));
@@ -431,20 +450,22 @@ export function render(_params, root, store, session, userHistory, pilot) {
         if (destroyed) return;
         if (full) { details.set(st.id, full); box.replaceChildren(stationPopup(full, session)); }
         else box.querySelector('.st-loading')?.remove(); // лишається коротка картка з маршрутом
-        const popup = marker?.getPopup();
-        if (popup?.isOpen()) fitPopup(popup); // картка виросла — знову вписуємо її в карту
+        if (stationPops.isOpenFor(st)) fitPopup(stationPops.popup); // картка виросла — знову вписуємо її в карту
       });
     }
     return box;
   }
+  const stationPops = map ? stationPopups(map, lazyPopup) : null;
   let markersKey = null;
   function renderPublicMarkers(stations, key) {
     if (!map || key === markersKey) return; // перебудовуємо кластери лише коли змінився набір
     markersKey = key;
     stationLayer.clearLayers();
+    // Вікно не прив'язане до маркера: станцію, що зникла з набору (фільтри), закриваємо самі.
+    if (!stations.some((st) => stationPops.isOpenFor(st))) stationPops.popup.close();
     publicMarkers = stations.map((st) => {
-      const marker = L.marker([st.lat, st.lng], { icon: stationPin(st), pane: STATION_PANE });
-      marker.bindPopup(() => lazyPopup(st, marker), { closeButton: false, minWidth: 240 });
+      const marker = L.marker([st.lat, st.lng], { icon: stationPin(st), pane: STATION_PANE })
+        .on('click', () => stationPops.open(st));
       return { st, marker };
     });
     stationLayer.addLayers ? stationLayer.addLayers(publicMarkers.map((m) => m.marker)) : publicMarkers.forEach((m) => stationLayer.addLayer(m.marker));
