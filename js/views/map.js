@@ -168,6 +168,7 @@ function stationCard(st, onShow, origin, session) {
 }
 
 const ZONE_MIN_ZOOM = 14;
+const STATION_PANE = 'stations';
 
 const chip = (label, active, onclick) =>
   h('button', { type: 'button', class: `chip${active ? ' active' : ''}`, 'aria-pressed': String(active), onclick }, label);
@@ -302,7 +303,13 @@ export function render(_params, root, store, session, userHistory, pilot) {
 
   if (window.L) {
     map = L.map(mapEl, { ...MAP_LIMITS, zoomControl: true, scrollWheelZoom: true, maxZoom: 19 }).setView(VINNYTSIA_CENTER, 13);
-    stationLayer = (L.markerClusterGroup ? L.markerClusterGroup({ maxClusterRadius: 50, disableClusteringAtZoom: 18, chunkedLoading: true }) : L.layerGroup()).addTo(map);
+    // Публічні станції й їхні кластери — в окремому шарі під пінами точок господарів (markerPane має
+    // z-index 600). Інакше кластер, що південніше за пін, лягав поверх, і тап наближав кластер, а не
+    // відкривав точку.
+    map.createPane(STATION_PANE).style.zIndex = 590;
+    stationLayer = (L.markerClusterGroup
+      ? L.markerClusterGroup({ maxClusterRadius: 50, disableClusteringAtZoom: 18, chunkedLoading: true, clusterPane: STATION_PANE })
+      : L.layerGroup()).addTo(map);
     // На телефоні карта низька: popup не вищий за карту (довгий текст прокручується всередині),
     // і карта зсувається так, щоб popup було видно повністю. Інакше, щоб дочитати текст, людина
     // тягла карту — і popup виїжджав за її край, ніби закривався.
@@ -436,7 +443,7 @@ export function render(_params, root, store, session, userHistory, pilot) {
     markersKey = key;
     stationLayer.clearLayers();
     publicMarkers = stations.map((st) => {
-      const marker = L.marker([st.lat, st.lng], { icon: stationPin(st), zIndexOffset: -100 });
+      const marker = L.marker([st.lat, st.lng], { icon: stationPin(st), pane: STATION_PANE });
       marker.bindPopup(() => lazyPopup(st, marker), { closeButton: false, minWidth: 240 });
       return { st, marker };
     });
