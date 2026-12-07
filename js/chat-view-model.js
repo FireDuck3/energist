@@ -70,13 +70,12 @@ export function bookingActions(booking, me, now) {
   return actions;
 }
 
-// Чат закривається: відхилене чи скасоване бронювання — одразу, завершене — через 14 днів після кінця слоту
-// (досить, щоб домовитися про оплату й залишити відгук). Те саме правило — у політиці booking_messages
-// (міграція 202611240008_minor_findings.sql); число має збігатися.
+// Чат закривається: відхилене чи скасоване бронювання — одразу, будь-яке інше — через 14 днів після кінця
+// слоту (досить, щоб домовитися про оплату й залишити відгук; забутий запит не стає вічним каналом).
+// Те саме правило — booking_chat_open у міграції 202612070001_chat_close_stale.sql; число має збігатися.
 export const CHAT_OPEN_DAYS_AFTER = 14;
 export function chatClosed(booking, now) {
   if (['declined', 'cancelled'].includes(booking.status)) return true;
-  if (booking.status !== 'completed') return false;
   const end = slotEnd(booking.slot);
   if (!end) return false;
   const k = kyivNow(now);
