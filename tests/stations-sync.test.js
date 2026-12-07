@@ -1,5 +1,5 @@
 import { test, eq } from './runner.js';
-import { syncStations, BBOX } from '../scripts/sync-stations/sync.js';
+import { syncStations, BBOX, MIN_YIELD, MIN_YIELD_BASELINE } from '../scripts/sync-stations/sync.js';
 import { OCM_POI, OCM_NO_COORDS, OSM_NODE } from './fixtures/stations.js';
 
 const res = (status, body) => ({ ok: status >= 200 && status < 300, status, json: async () => body });
@@ -113,4 +113,31 @@ test('fetchAllPages: читає сторінки, доки остання неп
   const ranges = [];
   const rows = await fetchAllPages(async (from, to) => { ranges.push([from, to]); return Array(sizes[ranges.length - 1]).fill(0); });
   eq([rows.length, ranges], [2003, [[0, 999], [1000, 1999], [2000, 2999]]]);
+});
+
+// n активних OSM-станцій у базі й k станцій у відповіді Overpass (рознесені, щоб не злилися).
+const osmRows = (n, missed = 0) => Array.from({ length: n }, (_, i) => ({ id: `r${i}`, source: 'osm', external_id: `node/${1000 + i}`,
+  sources: [{ source: 'osm', external_id: `node/${1000 + i}` }], missed_runs: missed }));
+const osmElements = (k) => Array.from({ length: k }, (_, i) => ({ ...OSM_NODE, id: 1000 + i, lat: 48 + i * 0.05, lon: 30 }));
+
+test('sync: джерело віддало підозріло мало станцій — нічого з нього не вимикаємо, run з помилкою', async () => {
+  eq([MIN_YIELD, MIN_YIELD_BASELINE], [0.5, 20]);
+  const db = fakeDb(osmRows(30, 2));
+  const out = await run({ fetchImpl: fakeFetch({ osm: res(200, { elements: osmElements(1) }) }), supabase: db });
+  eq(out.ok, false);
+  eq(/підозріло мало/.test(out.results.osm.error ?? ''), true, out.results.osm.error);
+  eq([db.deactivated, db.missed], [[], []]);
+  eq(db.upserts.some((r) => r.sources.some((s) => s.source === 'osm')), true, 'нові станції все одно записано');
+});
+
+test('sync: перший запуск з порожньою базою — поріг не діє', async () => {
+  const out = await run({ fetchImpl: fakeFetch(), supabase: fakeDb() });
+  eq(out.ok, true);
+});
+
+test('sync: прийшла половина й більше — звичайна поведінка, зниклі отримують промах', async () => {
+  const db = fakeDb(osmRows(30));
+  const out = await run({ fetchImpl: fakeFetch({ osm: res(200, { elements: osmElements(20) }) }), supabase: db });
+  eq(out.results.osm.error ?? null, null);
+  eq(db.missed.length, 10);
 });

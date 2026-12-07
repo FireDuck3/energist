@@ -41,8 +41,12 @@ test('відкрита розмова англійською: шапка, мен
   const s = { ...session('signedIn'), service };
   setLang('en');
   try {
+    // Слот — завтра: чат закривається через 14 днів після слоту, тож стала дата з часом «зачинила» б розмову.
+    const tomorrow = new Date(Date.now() + 86400000);
+    const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Kyiv' }).format(tomorrow);
+    const dayLabel = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Kyiv', day: 'numeric', month: 'short' }).format(tomorrow);
     for (const [status, me] of [['pending', 'host'], ['completed', 'guest']]) {
-      const chat = { id: 'c1', owner_id: 'host', guest_id: 'guest', status, counterpart_name: '', spot_title: '', slot: '["2026-11-20 10:00:00","2026-11-20 12:00:00")',
+      const chat = { id: 'c1', owner_id: 'host', guest_id: 'guest', status, counterpart_name: '', spot_title: '', slot: `["${day} 10:00:00","${day} 12:00:00")`,
         created_at: '2026-11-17T09:00:00Z', status_changed_at: '2026-11-17T10:00:00Z', unread_count: 0 };
       const root = document.createElement('div');
       const cleanup = render({ id: 'c1' }, root, null, { ...s, getState: () => ({ status: 'signedIn', user: { uid: me } }) }, null, { ...pilot([chat]), act: async () => {} });
@@ -50,7 +54,7 @@ test('відкрита розмова англійською: шапка, мен
       const text = visible(root).replace(/\bHi\b/g, '');
       cleanup();
       eq(CYR.test(text), false, `${status}: ${cyrWords(text)}`);
-      const expected = status === 'pending' ? ['Booking participant', 'Chat menu', 'Open spot', 'Report', 'Confirm', 'Decline', 'Awaiting confirmation', '20 Nov, 10:00–12:00', 'Message…']
+      const expected = status === 'pending' ? ['Booking participant', 'Chat menu', 'Open spot', 'Report', 'Confirm', 'Decline', 'Awaiting confirmation', `${dayLabel}, 10:00–12:00`, 'Message…']
         : ['Booking completed — leave a review', 'Rate the charge', 'How did it go?', 'Leave a review', 'Booking request sent'];
       eq(expected.filter((x) => !text.includes(x)), [], status);
     }

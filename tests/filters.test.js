@@ -1,5 +1,5 @@
 import { test, eq } from './runner.js';
-import { spotRating, filterSpots, availableStarts, isLiveInBlackout, DEFAULT_FILTERS, normalizeQuery, matchSpots } from '../js/filters.js';
+import { spotRating, filterSpots, availableStarts, isLiveInBlackout, isOpenAt, DEFAULT_FILTERS, normalizeQuery, matchSpots } from '../js/filters.js';
 import { SPOTS } from '../js/data.js';
 
 const s = (o) => ({
@@ -70,4 +70,14 @@ test('filterSpots враховує запит разом з іншими філ�
   eq(ids(filterSpots(SPOTS, { ...DEFAULT_FILTERS, query: 'вишенька', maxPrice: 11 }, { blackout: false, now })),
     ['oleh-garage', 'vyshenka-private']);
   eq(DEFAULT_FILTERS.query, '');
+});
+
+test('isOpenAt: за київським часом, з паузою і вихідними', () => {
+  const kyivNoon = new Date('2026-10-29T10:00:00Z'); // четвер, 12:00 у Києві
+  eq(isOpenAt(s(), kyivNoon), true);
+  eq(isOpenAt(s(), new Date('2026-10-29T19:00:00Z')), false, '21:00 у Києві');
+  eq(isOpenAt(s(), new Date('2026-10-29T06:30:00Z')), true, '08:30 у Києві — у будь-якому поясі браузера');
+  eq(isOpenAt(s({ paused: true }), kyivNoon), false, 'на паузі');
+  eq(isOpenAt(s({ closedWeekdays: [4] }), kyivNoon), false, 'четвер — вихідний');
+  eq(isOpenAt(s({ closedWeekdays: [5] }), kyivNoon), true);
 });

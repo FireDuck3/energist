@@ -7,6 +7,10 @@ import { mergeStations } from './dedupe.js';
 export const UKRAINE_BBOX = { south: 44.3, west: 22.1, north: 52.4, east: 40.3 };
 export const BBOX = UKRAINE_BBOX;
 export const MAX_MISSED_RUNS = 3;
+// Джерело, що віддало менше половини від своїх активних станцій (коли їх хоча б 20), вважаємо збоєм:
+// бита відповідь чи зміна формату API інакше за 3 запуски вимкнула б майже всі станції й SEO-сторінки.
+export const MIN_YIELD = 0.5;
+export const MIN_YIELD_BASELINE = 20;
 
 const inBox = (s, b) => s.lat >= b.south && s.lat <= b.north && s.lng >= b.west && s.lng <= b.east;
 // Overpass відхиляє запити без описового User-Agent (HTTP 406); OCM теж просить ідентифікувати клієнта.
@@ -76,6 +80,14 @@ export async function syncStations({ fetchImpl, supabase, apiKey, bbox = BBOX, n
 
   try {
   const active = succeeded.size ? await supabase.listActive() : [];
+  for (const name of [...succeeded]) {
+    const prev = active.filter((r) => (r.sources ?? []).some((s) => s.source === name)).length;
+    const got = collected.filter((s) => s.source === name).length;
+    if (prev >= MIN_YIELD_BASELINE && got < prev * MIN_YIELD) {
+      succeeded.delete(name); // записи цього джерела не чіпаємо, нові станції все одно запишемо
+      results[name].error = `підозріло мало станцій: ${got} з ${prev}`;
+    }
+  }
   const existingByKey = new Map(active.map((r) => [rowKey(r), r]));
   const stamp = now.toISOString();
   const rows = mergeStations(collected).map((s) => ({ ...s, is_active: true, missed_runs: 0, updated_at: stamp }));

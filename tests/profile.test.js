@@ -20,6 +20,16 @@ test('профіль: «Мої точки» й «Мої бронювання» �
   } finally { cleanup?.(); }
 });
 
+test('профіль: підказка біля телефону каже правду — його відкривають і ті, хто увійшов, кнопкою «Показати контакти»', () => {
+  const root = document.createElement('div');
+  const cleanup = render({}, root, { reset() {} }, session, userHistory, pilot);
+  try {
+    const hint = root.querySelector('input[type="tel"]')?.closest('.form-field')?.querySelector('.hint')?.textContent ?? '';
+    eq(/лише гості/.test(hint), false, hint);
+    eq(hint.includes('Показати контакти'), true, hint);
+  } finally { cleanup?.(); }
+});
+
 const CYR = /[А-Яа-яІіЇїЄєҐґ]/;
 const cyrWords = (s) => s.match(/\S*[А-Яа-яІіЇїЄєҐґ]+\S*/g)?.join(' ') ?? '';
 const enSession = { ...session, getState: () => ({ status: 'signedIn', user: { uid: 'u1', email: 'a@b.ua' }, profile: { name: 'Olia', role: 'guest' } }) };

@@ -884,7 +884,8 @@ export const EN = {
   'Увійдіть, щоб відкрити профіль': 'Log in to open your profile',
   'Юзернейм': 'Username',
   'Так вас бачать інші учасники WattWay.': 'This is how other WattWay members see you.',
-  'Бачать лише гості з підтвердженим бронюванням ваших точок.': 'Only guests with a confirmed booking at your spots can see it.',
+  'Бачать гості з бронюванням, а якщо ви обрали дзвінок чи месенджер — і всі, хто увійшов на сайт, кнопкою «Показати контакти».':
+    'Guests with a booking can see it, and if you chose calls or a messenger, so can anyone signed in, via “Show contacts”.',
   'Ваша ціль': 'Your goal',
   'Профіль збережено': 'Profile saved',
   'Не вдалося зберегти профіль — перевірте інтернет': "Couldn't save the profile — check your internet",

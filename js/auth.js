@@ -49,10 +49,13 @@ export function validateProfile({ name, role } = {}) {
 }
 
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+// Коди помилок, після яких перевірку користувача варто повторити (немає мережі, збій сервера).
+const TRANSIENT = new Set(['auth/network-request-failed', 'auth/unknown']);
 const SIGNED = ['needsProfile', 'signedIn', 'demo'];
 
-// timeoutMs — скільки чекати бібліотеку (поганий Wi-Fi), retryMs — пауза перед повторним читанням профілю.
-export function createSession(loadService, { timeoutMs = 8000, retryMs = 1000 } = {}) {
+// timeoutMs — скільки чекати бібліотеку (поганий Wi-Fi), retryMs — пауза перед повторним читанням профілю,
+// oauthTimeoutMs — скільки чекати обмін Google-коду на сесію після повернення з Google.
+export function createSession(loadService, { timeoutMs = 8000, retryMs = 1000, oauthTimeoutMs = 30000 } = {}) {
   let state = { status: 'loading', user: null, profile: null };
   let service = null;
   let pending = null; // { action, reason, waiting } — одна відкладена дія, нова замінює стару
@@ -93,6 +96,13 @@ export function createSession(loadService, { timeoutMs = 8000, retryMs = 1000 } 
       resolveReady();
       return;
     }
+    // Обмін одноразового Google-коду — мережевий запит; він не повинен згоряти в таймауті бібліотеки.
+    // Чекаємо його окремо (з власним лімітом) до підписки, щоб перша подія вже несла нового користувача.
+    service.oauthResult = await Promise.race([
+      Promise.resolve(service.oauthResult ?? { returned: false, error: null })
+        .catch(() => ({ returned: true, error: 'auth/oauth-failed' })),
+      delay(oauthTimeoutMs).then(() => ({ returned: true, error: 'auth/oauth-failed' })),
+    ]);
     service.onUser(async (user) => {
       const seq = ++userSeq;
       if (!user) {
@@ -101,13 +111,25 @@ export function createSession(loadService, { timeoutMs = 8000, retryMs = 1000 } 
         return;
       }
       if (service.verifyUser) {
-        try { user = await service.verifyUser(); }
-        catch (error) {
+        // Збій мережі чи 5xx — ще не «вийшов з акаунта»: повторюємо двічі. Заблокований акаунт
+        // чи недійсний вхід — одразу вихід.
+        const pauses = [retryMs, retryMs * 3];
+        let verified = null, failure = null;
+        for (let attempt = 0; ; attempt++) {
+          try { verified = await service.verifyUser(); failure = null; break; }
+          catch (error) { failure = error; }
           if (seq !== userSeq) return;
-          set({ status: 'signedOut', user: null, profile: null, error: error.code ?? 'auth/verification-failed' });
+          if (!TRANSIENT.has(failure?.code) || attempt >= pauses.length) break;
+          await delay(pauses[attempt]);
+          if (seq !== userSeq) return;
+        }
+        if (seq !== userSeq) return;
+        if (failure) {
+          set({ status: 'signedOut', user: null, profile: null, error: failure.code ?? 'auth/verification-failed' });
           resolveReady();
           return;
         }
+        user = verified;
       }
       if (seq !== userSeq) return;
       // supabase-js повторює подію входу (напр., коли вкладка знову видима) — профіль уже є, не перечитуємо.
