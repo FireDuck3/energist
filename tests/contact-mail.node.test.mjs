@@ -11,7 +11,7 @@ import { join } from 'node:path';
 import { sendSmtp, createMailer, buildMime, encodeHeader, parseAddress, MailError } from '../server/mailer.js';
 import { validateContact, createContactHandler } from '../server/contact.js';
 import { adminEmail, clientEmail, TOPICS } from '../server/templates.js';
-import { createApp, loadConfig } from '../server/index.js';
+import { createApp, loadConfig, clientIp } from '../server/index.js';
 import { CONTACT_TOPICS } from '../scripts/seo/content.mjs';
 import { validate, postContact, messageFor } from '../js/contact-form.js';
 
@@ -395,4 +395,28 @@ test('клієнт: мережевий збій — один повтор з т�
   assert.equal(calls, 1);
   const down = async () => { throw new TypeError('Failed to fetch'); };
   assert.deepEqual(await postContact('/x', {}, { fetchImpl: down, retryDelayMs: 1 }), { ok: false, data: { code: 'network' } });
+});
+
+test('clientIp: адреса від Cloudflare важливіша за X-Forwarded-For, який клієнт може підробити', () => {
+  const req = (headers) => ({ headers, socket: { remoteAddress: '10.0.0.1' } });
+  assert.equal(clientIp(req({ 'cf-connecting-ip': '203.0.113.9', 'x-forwarded-for': '1.2.3.4, 203.0.113.9' })), '203.0.113.9');
+  assert.equal(clientIp(req({ 'true-client-ip': '203.0.113.8', 'x-forwarded-for': '1.2.3.4' })), '203.0.113.8');
+  assert.equal(clientIp(req({ 'x-forwarded-for': '198.51.100.5, 10.1.1.1' })), '198.51.100.5');
+  assert.equal(clientIp(req({})), '10.0.0.1');
+});
+
+test('/health/smtp: назовні лише крок збою, без тексту помилки', async () => {
+  const logs = [];
+  const handler = createApp({ config: { origins: [] }, handle: async () => ({}), log: (m) => logs.push(m),
+    verify: async () => { throw new MailError('SMTP auth: 535 bad creds at smtp-relay.brevo.com:587', { stage: 'auth' }); } });
+  const server = http.createServer(handler).listen(0);
+  try {
+    const { port } = server.address();
+    const body = await new Promise((resolve, reject) => http.get(`http://127.0.0.1:${port}/health/smtp`, (res) => {
+      let s = ''; res.on('data', (c) => { s += c; }); res.on('end', () => resolve({ status: res.statusCode, json: JSON.parse(s) }));
+    }).on('error', reject));
+    assert.equal(body.status, 503);
+    assert.deepEqual(body.json, { ok: false, stage: 'auth' });
+    assert.ok(logs.some((m) => m.includes('535')), 'деталі — у лозі');
+  } finally { server.close(); }
 });
