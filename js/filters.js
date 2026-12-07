@@ -1,4 +1,5 @@
 // Чисті функції відбору точок і слотів. Без DOM і стану.
+import { kyivNow, isoWeekday } from './calendar.js';
 
 export const DEFAULT_FILTERS = { device: null, maxPrice: 25, minRating: 0, availableNow: false, query: '',
   connectors: [], power: null, radiusKm: null, only24h: false, blackoutReady: false };
@@ -29,9 +30,13 @@ export function isLiveInBlackout(spot) {
   return spot.source !== 'grid';
 }
 
+// Точка працює зараз — за часом Києва (не браузера), не на паузі й не у свій вихідний.
+// Те саме правило, що й availabilityLabel у js/host-profile.js.
 export function isOpenAt(spot, date) {
-  const now = date.getHours() * 60 + date.getMinutes();
-  return now >= toMinutes(spot.schedule.from) && now < toMinutes(spot.schedule.to);
+  if (spot.paused) return false;
+  const k = kyivNow(date);
+  if ((spot.closedWeekdays ?? []).includes(isoWeekday(k.day))) return false;
+  return k.minutes >= toMinutes(spot.schedule.from) && k.minutes < toMinutes(spot.schedule.to);
 }
 
 export function filterSpots(spots, filters, { blackout, now }) {

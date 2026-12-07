@@ -5,7 +5,7 @@ import { withIcon } from '../icons.js';
 import { t, tPlural } from '../i18n.js';
 import { hostRating, ratingLabel } from '../trust.js';
 import { openReport } from './report.js';
-import { spotRating, isLiveInBlackout, isOpenAt } from '../filters.js';
+import { spotRating, isLiveInBlackout } from '../filters.js';
 import { formatUAH, sessionCost } from '../pricing.js';
 import { DEVICES, SOURCES, CONNECTORS, COMMERCIAL_PRICE, AREA_RADIUS_M } from '../data.js';
 import { routeUrl, visibleSpots } from '../stations.js';
@@ -13,7 +13,7 @@ import { TILES, MAP_LIMITS, spotPin } from './map.js';
 import { openBooking } from './booking.js';
 import { hiddenNotice } from './hidden-notice.js';
 import { hostContacts } from './host-contacts.js';
-import { detailFacts, hostSince, sessionsLabel, channelLabels } from '../host-profile.js';
+import { detailFacts, hostSince, sessionsLabel, channelLabels, availabilityLabel } from '../host-profile.js';
 
 const EXAMPLE_KWH = 30;
 
@@ -95,6 +95,8 @@ function renderSpot(spot, host, { blackout, spots }, store, session, userHistory
   const now = spot.pilot
     ? new Date(new Date().toLocaleString('en-US', { timeZone: 'Europe/Kyiv' }))
     : new Date();
+  // Справжній момент часу: availabilityLabel сам переводить його в київський (now вище зсунутий для вікна бронювання).
+  const availability = availabilityLabel(spot, new Date());
   const own = spot.pilot && spot.ownerId === session.getState().user?.uid;
   const rating = spotRating(spot);
   const dark = blackout && !isLiveInBlackout(spot);
@@ -166,8 +168,7 @@ function renderSpot(spot, host, { blackout, spots }, store, session, userHistory
           h('div', { class: 'compare-save' }, t('Економія {amount}', { amount: formatUAH(commercial - here) }))),
         dark
           ? h('div', { class: 'alert alert-dark' }, h('b', {}, withIcon('zap', t('Немає світла'))), h('span', {}, t('Ця точка живиться від мережі — бронювання недоступне під час блекауту.')))
-          : h('p', { class: isOpenAt(spot, now) ? 'open-now' : 'muted' },
-            isOpenAt(spot, now) ? t('Відчинено до {time}', { time: spot.schedule.to }) : t('Зачинено · відкриється о {time}', { time: spot.schedule.from })),
+          : h('p', { class: availability.state === 'open' ? 'open-now' : 'muted' }, availability.text),
         h('button', { type: 'button', class: 'btn btn-primary btn-lg btn-block', disabled: dark || own,
           onclick: book }, own ? t('Ваша точка') : t('Забронювати')),
         h('p', { class: 'book-note muted' }, spot.pilot

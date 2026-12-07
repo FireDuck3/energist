@@ -2,7 +2,7 @@
 import { h, stars, spotCover, plural, decimal } from '../ui.js';
 import { icon, iconSvg, withIcon } from '../icons.js';
 import { t, tPlural, locale, getLang } from '../i18n.js';
-import { filterSpots, spotRating, isLiveInBlackout, isOpenAt, normalizeQuery } from '../filters.js';
+import { filterSpots, spotRating, isLiveInBlackout, normalizeQuery } from '../filters.js';
 import { RADII, POWER_BANDS, CONNECTOR_FILTERS, distanceKm, matchSpotExtra, matchStation, sortByDistance, nearest, nearestN, resultsLabel } from '../map-filters.js';
 import { locate, geoMessage } from '../geolocate.js';
 import { openReport } from './report.js';
@@ -39,10 +39,10 @@ export function spotPin(spot, { dimmed = false, selected = false } = {}) {
   });
 }
 
+// За часом Києва, з паузою й вихідними: «Відчинено до…», «Зачинено…», «На паузі», «Сьогодні вихідний».
 function openingLine(spot, now) {
-  return isOpenAt(spot, now)
-    ? h('span', { class: 'open-now' }, t('Відчинено до {time}', { time: spot.schedule.to }))
-    : h('span', { class: 'muted' }, t('Зачинено · відкриється о {time}', { time: spot.schedule.from }));
+  const { state, text } = availabilityLabel(spot, now);
+  return h('span', { class: state === 'open' ? 'open-now' : 'muted' }, text);
 }
 
 const fmtKm = (km) => t('{km} км', { km: km < 10 ? decimal(km.toFixed(1)) : String(Math.round(km)) });
