@@ -1395,7 +1395,7 @@ body.blackout .btn-paper { background: var(--white); color: var(--dark-blue); } 
 @media (min-width: 901px) { .hero-landing .hero-inner { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 56px; } }
 .hero-landing h1 { font-size: clamp(2rem, 3.4vw, 3rem); margin: 0 0 28px; max-width: 14em; }
 .hero-landing .lead { max-width: 36em; margin: 0; }
-.hero-landing .hero-cta { margin: 24px 0 22px; gap: 18px; }
+.hero-landing .hero-cta { margin: 10px 0 44px; gap: 18px; }
 .hero-chips { gap: 14px 18px; }
 .hero-chips li {
   background: transparent; border: 2px solid var(--chip-line); color: var(--text); box-shadow: none; backdrop-filter: none;
@@ -1506,7 +1506,7 @@ body.blackout .auth .btn-secondary, body.blackout .auth-card .btn-secondary { ba
   .hero-landing .hero-art { order: 1; }
   .hero-landing .hero-art img { max-height: 260px; aspect-ratio: auto; width: 100%; }
   .hero-landing h1 { font-size: 2rem; margin-bottom: 18px; }
-  .hero-landing .hero-cta { flex-direction: column; align-items: stretch; margin-top: 18px; }
+  .hero-landing .hero-cta { flex-direction: column; align-items: stretch; margin: 8px 0 32px; }
   .hero-landing .btn-lg { width: 100%; justify-content: flex-start; padding: 0 26px; }
   .hero-chips { flex-direction: column; align-items: stretch; }
   .hero-chips li { text-align: center; }
