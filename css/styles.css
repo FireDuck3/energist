@@ -1595,6 +1595,14 @@ body.blackout .consent input { accent-color: var(--blue); }
 button, input, select, textarea { font-family: inherit; }
 .marker-cluster div, .marker-cluster span, .leaflet-control-zoom a { font-family: var(--font-body); }
 
+/* Кластери публічних станцій — суцільні, без прозорості 0.6 зі стилів markercluster (кольори ті самі) */
+.marker-cluster-small { background-color: rgb(181, 226, 140); }
+.marker-cluster-small div { background-color: rgb(110, 204, 57); }
+.marker-cluster-medium { background-color: rgb(241, 211, 87); }
+.marker-cluster-medium div { background-color: rgb(240, 194, 12); }
+.marker-cluster-large { background-color: rgb(253, 156, 115); }
+.marker-cluster-large div { background-color: rgb(241, 128, 23); }
+
 /* ---- «Як це працює?» (фрейм Figma «How it work»): картки з вкладкою режиму, нумеровані кроки, блідий «W» ---- */
 .how-section .section-title { margin-bottom: 40px; }
 .how-grid { gap: 32px; margin-top: 0; max-width: 1080px; margin-inline: auto; }
