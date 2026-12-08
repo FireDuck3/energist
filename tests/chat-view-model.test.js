@@ -32,6 +32,8 @@ test('chatPreview', () => {
   eq(chatPreview({ last_message_body: 'Буду о 9', last_message_mine: true }, 'me'), 'Ви: Буду о 9');
   eq(chatPreview({ last_message_body: 'Добрий день', last_message_mine: false }, 'me'), 'Добрий день');
   eq(chatPreview({ last_message_body: null }, 'me'), 'Немає повідомлень');
+  eq(chatPreview({ last_message_body: '[sticker:1f44d]', last_message_mine: true }, 'me'), 'Ви: 👍 Стікер');
+  eq(chatPreview({ last_message_body: '[sticker:1f44d]', last_message_mine: false }, 'me'), '👍 Стікер');
 });
 
 test('filterChats: без регістру й апострофів, за іменем і точкою', () => {

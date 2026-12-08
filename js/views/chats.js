@@ -8,6 +8,7 @@ import {
   groupByDay, messageTicks, chatPreview, filterChats, mergeMessages, bookingActions, systemEvents, isTypingFresh, TYPING_TTL_MS, chatClosed,
 } from '../chat-view-model.js';
 import { createComposer } from './chat-composer.js';
+import { parseSticker, stickerBody, stickerSrc } from '../stickers.js';
 import { t as tr, getLang } from '../i18n.js'; // «t» у цьому файлі — відкрита розмова
 import { openReport } from './report.js';
 import { signInPrompt } from './auth-modal.js';
@@ -71,7 +72,7 @@ export function render({ id }, root, _store, session, _history, pilot) {
           h('b', { class: 'chat-row-name' }, c.counterpart_name || tr('Учасник бронювання')),
           h('span', { class: 'chat-row-time' }, formatLastMessage(c.last_message_at, now))),
         h('span', { class: 'chat-row-bottom' },
-          h('span', { class: 'chat-row-preview' }, h('span', { class: 'chat-row-spot' }, `${tr(c.spot_title || 'Точка зарядки')} · `), chatPreview(c)),
+          h('span', { class: 'chat-row-preview' }, h('span', { class: 'chat-row-spot' }, tr(c.spot_title || 'Точка зарядки')), h('span', { class: 'chat-row-text' }, chatPreview(c))),
           c.unread_count > 0 && h('span', { class: 'unread-badge' }, unreadLabel(c.unread_count))))))
       : [h('p', { class: 'chats-empty muted' }, tr('Нічого не знайдено'))]));
   }
@@ -103,6 +104,7 @@ export function render({ id }, root, _store, session, _history, pilot) {
 
     const composer = createComposer({
       onSend: (text) => send({ id: crypto.randomUUID(), body: text }),
+      onSendSticker: (stickerId) => send({ id: crypto.randomUUID(), body: stickerBody(stickerId) }),
       onTyping: () => typingChannel?.sendTyping(me()),
     });
     const headName = h('b', {});
@@ -152,9 +154,12 @@ export function render({ id }, root, _store, session, _history, pilot) {
       if (m.system) return h('div', { class: 'chat-system' }, m.text);
       const mine = m.author_id === me();
       const ticks = messageTicks(m, me(), t.counterpartReadAt);
-      return h('div', { class: `chat-msg ${mine ? 'mine' : 'theirs'}${m.failed ? ' failed' : ''}` },
+      const sticker = parseSticker(m.body);
+      return h('div', { class: `chat-msg ${mine ? 'mine' : 'theirs'}${m.failed ? ' failed' : ''}${sticker ? ' sticker' : ''}` },
         h('div', { class: 'chat-bubble' },
-          h('span', { class: 'chat-text' }, m.body),
+          sticker
+            ? h('img', { class: 'chat-sticker', src: stickerSrc(sticker.id), alt: sticker.emoji, width: 128, height: 128, loading: 'lazy', decoding: 'async' })
+            : h('span', { class: 'chat-text' }, m.body),
           h('span', { class: 'chat-meta' }, timeOf(m.created_at), ticks && h('span', { class: `chat-ticks ticks-${ticks}` }, typeof TICKS[ticks] === 'function' ? TICKS[ticks]() : TICKS[ticks]))),
         m.failed && h('button', { type: 'button', class: 'chat-retry', onclick: () => send(m) }, tr('Не надіслано · Повторити')));
     }

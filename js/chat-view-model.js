@@ -2,6 +2,7 @@
 import { kyivNow, addDays } from './calendar.js';
 import { normalizeQuery } from './filters.js';
 import { t, getLang } from './i18n.js';
+import { parseSticker } from './stickers.js';
 
 const MONTHS_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const MONTHS_GEN = ['січня', 'лютого', 'березня', 'квітня', 'травня', 'червня', 'липня', 'серпня', 'вересня', 'жовтня', 'листопада', 'грудня'];
@@ -36,7 +37,9 @@ export function messageTicks(msg, me, counterpartReadAt) {
 
 export function chatPreview(chat) {
   if (!chat.last_message_body) return t('Немає повідомлень');
-  return chat.last_message_mine ? t('Ви: {text}', { text: chat.last_message_body }) : chat.last_message_body;
+  const sticker = parseSticker(chat.last_message_body);
+  const text = sticker ? `${sticker.emoji} ${t('Стікер')}` : chat.last_message_body;
+  return chat.last_message_mine ? t('Ви: {text}', { text }) : text;
 }
 
 export function filterChats(chats, query) {
