@@ -1707,6 +1707,25 @@ button, input, select, textarea { font-family: inherit; }
 .range::-moz-range-thumb { width: 20px; height: 20px; border: 0; border-radius: 50%; background: var(--white); box-shadow: 0 1px 4px rgba(6, 3, 22, .3); cursor: pointer; }
 .range:focus-visible { outline-offset: 4px; }
 
+/* Бічна панель карти: більше повітря між блоками, більші кнопки й чіпи.
+   Між групами відступ великий, усередині групи менший, щоб групи читалися окремо. */
+.map-sidebar { padding: 26px 26px 40px; }
+.map-title { margin-bottom: 20px; }
+.map-sidebar .search { margin-bottom: 18px; }
+.map-sidebar .search-input { height: 52px; }
+.map-actions { gap: 10px; margin-bottom: 28px; }
+.map-actions .btn-sm { min-height: 40px; padding: 0 18px; font-size: .92rem; }
+.filters { gap: 24px; margin-bottom: 24px; }
+.filter-row { row-gap: 12px; }
+.filters .chips { gap: 10px; }
+.filters .chip { min-height: 38px; padding: 6px 16px; font-size: .92rem; }
+.filter-row:has(.range) { column-gap: 16px; }
+@media (max-width: 768px) {
+  .map-sidebar { padding: 20px 16px 32px; }
+  .filters .chips { gap: 8px; }
+  .filters .chip { min-height: 40px; padding: 6px 14px; } /* на телефоні палець — не менше 40px */
+}
+
 /* ---- Перемикач мови UA | EN у шапці (js/app.js langSwitch). Свій клас, бо .segmented на телефоні ховається. ---- */
 .lang-switch { display: inline-flex; background: var(--paper); border-radius: 999px; padding: 3px; flex: none; }
 .lang-option {
