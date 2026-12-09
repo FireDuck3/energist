@@ -1732,3 +1732,20 @@ button, input, select, textarea { font-family: inherit; }
   display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
 }
 .consent-banner p { margin: 0; flex-basis: 100%; font-size: .92rem; }
+
+/* ---- Шапка й підвал: більші відступи всередині контейнера (з боків і по висоті) ---- */
+:root { --header-h: 88px; }
+.site-header .header-inner, .site-footer .footer-inner { padding-inline: 48px; }
+.site-footer { padding-block: 28px; }
+@media (max-width: 1100px) {
+  .site-header .header-inner { padding-block: 14px; }
+}
+@media (max-width: 900px) {
+  :root { --header-h: auto; }
+  .site-header .header-inner, .site-footer .footer-inner { padding-inline: 28px; }
+}
+@media (max-width: 768px) {
+  .site-header .header-inner, .site-footer .footer-inner { padding-inline: 20px; }
+  .site-header .header-inner { padding-block: 12px; }
+  .site-footer { padding-block: 22px; }
+}
