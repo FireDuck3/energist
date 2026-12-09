@@ -25,6 +25,7 @@ import { MODES, navFor, modeForPath, chooseMode, startRedirect, headerLinks } fr
 import { openAuthModal } from './views/auth-modal.js';
 import { loginPage, signupPage, logOut } from './views/auth-page.js';
 import { createBell } from './views/bell.js';
+import { burgerMenu } from './burger-menu.js';
 
 export const store = createStore(safeLocalStorage() ?? memoryStorage());
 export const session = createSession(loadSupabase);
@@ -124,7 +125,9 @@ function renderHeader() {
       h('nav', { class: 'segmented mode-switch', 'aria-label': t('Режим') },
         ['guest', 'host'].map((m) => h('button', { type: 'button', class: `segment${mode === m ? ' active' : ''}`,
           'aria-pressed': String(mode === m), 'aria-label': t(MODES[m].label), title: t(MODES[m].label), onclick: () => switchMode(m) },
-        icon(MODES[m].icon, { size: 18 }), h('span', { class: 'mode-label' }, t(MODES[m].short))))),
+        icon(MODES[m].icon, { size: 18 }), h('span', { class: 'mode-label' }, t(MODES[m].short)),
+        // Телефон: коротко «Шукаю» / «Роздаю» — повний підпис не влазить поруч із бургером.
+        h('span', { class: 'mode-label-short', 'aria-hidden': 'true' }, t(MODES[m].tiny))))),
       h('div', { class: 'header-right' },
         h('nav', { class: 'header-nav', 'aria-label': t('Розділи') }, links.map(([href, , label, isActive]) =>
           h('a', { class: `nav-link${isActive(path) ? ' active' : ''}`, href, 'aria-current': isActive(path) ? 'page' : null },
@@ -138,7 +141,10 @@ function renderHeader() {
           h('span', { class: 'switch-icon', 'aria-hidden': 'true' }, icon(blackout ? 'moon' : 'sun', { size: 22 })),
           h('span', { class: 'switch-label' }, t('Блекаут'))),
         bell.el,
-        accountArea())));
+        accountArea(),
+        // Телефон: мова, тема й вхід переїжджають сюди (css ховає їх у самій шапці).
+        burgerMenu({ blackout, signedOut: ['signedOut', 'unavailable'].includes(session.getState().status),
+          setBlackout: (v) => store.setBlackout(v), langSwitch: langSwitch() }))));
 }
 
 function applyTheme() {
@@ -182,6 +188,7 @@ renderFooter();
 initAnalytics(); // лише з GA4_MEASUREMENT_ID і згодою людини
 installRipple();
 installMenuDismiss('details.account');
+installMenuDismiss('details.burger');
 // Відкриття сайту на головній: хто ввійшов в акаунт — одразу на головну свого режиму, гість лишається
 // на головній. Чекаємо, поки сесія дізнається, чи людина ввійшла (до того статус — 'loading').
 // location.replace шле hashchange, тож роутер сам відкриє потрібну сторінку, а «Назад» не поверне на головну.

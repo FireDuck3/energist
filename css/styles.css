@@ -1829,3 +1829,66 @@ button, input, select, textarea { font-family: inherit; }
   .mode-switch .segment { padding: 5px 6px; }
   .auth-buttons .btn-sm { padding: 0 10px; font-size: .78rem; }
 }
+
+/* ---- Бургер-меню шапки (js/burger-menu.js): лише на телефоні ---- */
+.burger { display: none; }
+@media (max-width: 768px) {
+  /* Мова, тема й вхід — у бургері; у шапці лишаються логотип, режим, дзвіночок, акаунт і кнопка меню */
+  .header-right > .lang-switch, .header-right > .switch, .header-right > .auth-buttons { display: none; }
+  .burger { display: block; }
+  .burger > summary { list-style: none; }
+  .burger > summary::-webkit-details-marker { display: none; }
+  .burger-button {
+    width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; cursor: pointer;
+    background: var(--paper); color: var(--heading); transition: background-color .2s;
+  }
+  .burger-button:focus-visible { outline: 2px solid var(--indigo); outline-offset: 2px; }
+  .burger[open] .burger-button { background: var(--indigo); color: var(--on-accent); }
+  /* Три риски, що складаються в хрестик, коли меню відкрите */
+  .burger-lines { position: relative; width: 16px; height: 12px; display: block; }
+  .burger-lines span {
+    position: absolute; left: 0; width: 100%; height: 2px; border-radius: 2px; background: currentColor;
+    transition: transform .3s var(--ease), opacity .2s, top .3s var(--ease);
+  }
+  .burger-lines span:nth-child(1) { top: 0; }
+  .burger-lines span:nth-child(2) { top: 5px; }
+  .burger-lines span:nth-child(3) { top: 10px; }
+  .burger[open] .burger-lines span:nth-child(1) { top: 5px; transform: rotate(45deg); }
+  .burger[open] .burger-lines span:nth-child(2) { opacity: 0; }
+  .burger[open] .burger-lines span:nth-child(3) { top: 5px; transform: rotate(-45deg); }
+
+  .burger-panel {
+    position: absolute; z-index: 1300; top: calc(100% + 8px); right: 12px; width: min(300px, calc(100vw - 24px));
+    padding: 8px; display: grid; gap: 4px; background: var(--paper); border-radius: var(--radius);
+    box-shadow: var(--shadow-lg), inset 0 0 0 1px var(--line); transform-origin: top right; animation: menu-in .2s var(--ease);
+  }
+  body.blackout .burger-panel { background: var(--dark-blue); box-shadow: 0 16px 48px rgba(0, 0, 0, .5), inset 0 0 0 1px var(--line); }
+  .burger-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    min-height: 52px; padding: 6px 12px; border-radius: 14px; cursor: default;
+  }
+  label.burger-row { cursor: pointer; }
+  label.burger-row:hover { background: var(--surface); }
+  .burger-label { display: inline-flex; align-items: center; gap: 10px; font-weight: 600; color: var(--heading); }
+  .burger-icon { display: inline-grid; color: var(--indigo); }
+  /* У меню видно обидві мови (у шапці телефона лишалась одна кнопка-перемикач) */
+  .burger .lang-switch { background: var(--surface); padding: 3px; }
+  .burger .lang-option, .burger .lang-option.active { display: inline-block; padding: 8px 12px; font-size: .85rem; }
+  .burger-auth { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 8px 4px 4px; margin-top: 4px; border-top: 1px solid var(--line); }
+  .burger-auth .btn { min-height: 44px; justify-content: center; }
+  body.blackout .burger-auth .btn-secondary { box-shadow: none; }
+
+  /* Шапка звільнилась — режим знову з підписами, так перемикач зрозуміліший */
+  .mode-switch .mode-label-short { display: inline; font-size: .78rem; }
+  .mode-switch .segment { gap: 4px; padding: 6px 9px; }
+  /* Повна назва «Wattway» біля знака, перемикач режиму — праворуч, поруч із дзвіночком і меню */
+  .logo .logo-rest { display: inline; font-size: 1.3rem; }
+  .segmented.mode-switch { margin-left: auto; }
+  .header-inner > .header-right { margin-left: 0; }
+}
+@media (max-width: 370px) {
+  .logo .logo-rest { font-size: 1.15rem; }
+  .logo-w { width: 22px; }
+  .mode-switch .segment { padding: 6px 7px; }
+}
+.mode-label-short { display: none; }
