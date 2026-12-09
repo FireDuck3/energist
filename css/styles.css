@@ -1511,6 +1511,7 @@ body.blackout .hero-art-night { display: block; }
 .auth-divider { color: var(--muted); font-size: .9rem; }
 .auth .btn-secondary, .auth-card .btn-secondary { background: color-mix(in srgb, var(--indigo) 40%, var(--paper)); color: var(--heading); box-shadow: none; }
 body.blackout .auth .btn-secondary, body.blackout .auth-card .btn-secondary { background: var(--surface); }
+body.blackout .auth-buttons .btn-secondary { box-shadow: none; } /* «Увійти» в шапці темної теми — без обводки */
 .auth-card { background: var(--paper); box-shadow: inset 0 0 0 1px var(--line); }
 
 /* ---- Форма «Додати точку» (card: розділи-рамки з номерами) ---- */
