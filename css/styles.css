@@ -1410,6 +1410,13 @@ body.blackout .segmented { background: var(--surface); } /* --paper у темн�
 .switch input:checked + .switch-track { background: var(--black); }
 .switch input:checked + .switch-track .switch-thumb { transform: translateX(-24px); background: var(--white); box-shadow: none; }
 .switch-icon { display: inline-grid; color: var(--heading); }
+/* Сонце / місяць на самому повзунку — лише на телефоні (на ширших екранах іконка стоїть поруч, .switch-icon) */
+.switch-thumb .icon { display: none; }
+@media (max-width: 768px) {
+  .switch-thumb { top: 3px; left: 27px; width: 22px; height: 22px; display: grid; place-items: center; color: var(--white); }
+  .switch input:checked + .switch-track .switch-thumb { transform: translateX(-24px); color: var(--dark-blue); }
+  .switch-thumb .icon { display: grid; }
+}
 .switch-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* ---- Головна (PC1: заголовок, текст, дві кнопки, чіпи-переваги, ілюстрація) ---- */
@@ -1792,4 +1799,33 @@ button, input, select, textarea { font-family: inherit; }
   .hero-landing > .container, .how-section > .container { padding-inline: 20px; }
   .site-header .header-inner { padding-block: 12px; }
   .site-footer { padding-block: 22px; }
+}
+
+/* ---- Шапка на телефоні: усе в один рядок без горизонтальної прокрутки ----
+   Логотип, перемикач режиму, мова, тема, дзвіночок і «Реєстрація» мають влазити навіть у 360 px,
+   інакше сторінка ширша за екран і «їздить» вліво-вправо. Однакові бічні поля в шапці й на головній. */
+@media (max-width: 768px) {
+  .site-header .header-inner, .site-footer .footer-inner,
+  .hero-landing > .container, .how-section > .container { padding-inline: 16px; }
+  .header-inner, .header-right { gap: 6px; }
+  /* Кнопки шапки трохи менші: ~28–34 px заввишки замість 30–40 */
+  .segmented.mode-switch { padding: 2px; }
+  .mode-switch .segment { padding: 5px 8px; }
+  .mode-switch .icon svg { width: 15px; height: 15px; }
+  .lang-switch { padding: 2px; }
+  .lang-option { padding: 6px 7px; font-size: .7rem; }
+  .switch-track { width: 46px; height: 26px; }
+  .switch-thumb { top: 3px; left: 23px; width: 20px; height: 20px; }
+  .switch input:checked + .switch-track .switch-thumb { transform: translateX(-20px); }
+  .switch-thumb .icon svg { width: 12px; height: 12px; }
+  .bell-button { width: 32px; height: 32px; }
+  .bell-button svg { width: 18px; height: 18px; }
+  .auth-buttons .btn-sm { min-height: 32px; padding: 0 12px; font-size: .8rem; }
+}
+@media (max-width: 380px) {
+  .site-header .header-inner, .site-footer .footer-inner,
+  .hero-landing > .container, .how-section > .container { padding-inline: 12px; }
+  .header-inner, .header-right { gap: 4px; }
+  .mode-switch .segment { padding: 5px 6px; }
+  .auth-buttons .btn-sm { padding: 0 10px; font-size: .78rem; }
 }

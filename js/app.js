@@ -132,7 +132,8 @@ function renderHeader() {
         langSwitch(),
         h('label', { class: 'switch', title: t('Режим блекауту') },
           h('input', { type: 'checkbox', checked: blackout, 'aria-label': t('Режим блекауту'), onchange: (e) => store.setBlackout(e.target.checked) }),
-          h('span', { class: 'switch-track' }, h('span', { class: 'switch-thumb' })),
+          // На телефоні окрема іконка поруч схована — тоді сонце / місяць видно прямо на повзунку.
+          h('span', { class: 'switch-track' }, h('span', { class: 'switch-thumb' }, icon(blackout ? 'moon' : 'sun', { size: 14 }))),
           // Як у макеті: сонце — світла тема, місяць — темна (режим блекауту).
           h('span', { class: 'switch-icon', 'aria-hidden': 'true' }, icon(blackout ? 'moon' : 'sun', { size: 22 })),
           h('span', { class: 'switch-label' }, t('Блекаут'))),
