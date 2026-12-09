@@ -1432,6 +1432,9 @@ body.blackout .btn-paper { background: var(--white); color: var(--dark-blue); } 
 .hero-landing .hero-art img { border-radius: 0; box-shadow: none; animation: none; }
 /* Ізометрична SVG майже квадратна — показуємо цілою, без обрізання */
 .hero-landing .hero-art img { object-fit: contain; }
+/* У темній темі — варіант із місяцем замість сонця */
+.hero-art-night, body.blackout .hero-art-day { display: none; }
+body.blackout .hero-art-night { display: block; }
 @media (min-width: 901px) { .hero-landing .hero-art img { max-height: 600px; } }
 .section-alt { background: var(--surface); }
 
