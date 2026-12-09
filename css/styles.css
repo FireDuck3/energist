@@ -1396,11 +1396,10 @@ body.blackout .btn-paper { background: var(--white); color: var(--dark-blue); } 
 .logo-rest { font-family: var(--font-logo); font-weight: 500; font-size: 1.6rem; color: var(--logo-accent); letter-spacing: -.01em; margin-bottom: -1px; }
 .nav-link { font-family: var(--font-display); font-weight: 600; color: var(--text); }
 .nav-link.active, .nav-link:hover { color: var(--heading); background-image: linear-gradient(var(--indigo), var(--indigo)); }
-.segmented { background: transparent; } /* без підкладки, як у темній темі */
+.segmented { background: var(--paper); }
+body.blackout .segmented { background: var(--surface); } /* --paper у темній темі збігається з шапкою — підкладку не видно */
 .segment { color: var(--text); }
-.segment.active { background: var(--indigo); color: var(--on-accent); box-shadow: none; }
-body.blackout .segment.active { background: var(--white); color: var(--dark-blue); } /* у темній темі обраний режим білий */
-.bell-button { background: var(--paper); border-color: transparent; color: var(--heading); }
+.segment.active { background: var(--indigo); color: var(--on-accent); box-shadow: none; }.bell-button { background: var(--paper); border-color: transparent; color: var(--heading); }
 .bell-button:hover, .bell-button[aria-expanded="true"] { border-color: var(--indigo); color: var(--heading); }
 .account-button { background: transparent; border-color: transparent; font-family: var(--font-display); font-weight: 500; color: var(--heading); }
 .account-button:hover { border-color: var(--header-line); box-shadow: none; }
