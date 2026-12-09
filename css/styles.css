@@ -1396,7 +1396,8 @@ body.blackout .btn-paper { background: var(--white); color: var(--dark-blue); } 
 .segmented { background: var(--paper); }
 body.blackout .segmented { background: var(--surface); } /* --paper у темній темі збігається з шапкою — підкладку не видно */
 .segment { color: var(--text); }
-.segment.active { background: var(--indigo); color: var(--on-accent); box-shadow: none; }.bell-button { background: var(--paper); border-color: transparent; color: var(--heading); }
+.segment.active { background: var(--indigo); color: var(--on-accent); box-shadow: none; }
+.bell-button { background: var(--paper); border-color: transparent; color: var(--heading); }
 .bell-button:hover, .bell-button[aria-expanded="true"] { border-color: var(--indigo); color: var(--heading); }
 .account-button { background: transparent; border-color: transparent; font-family: var(--font-display); font-weight: 500; color: var(--heading); }
 .account-button:hover { border-color: var(--header-line); box-shadow: none; }
@@ -1416,6 +1417,22 @@ body.blackout .segmented { background: var(--surface); } /* --paper у темн�
 .hero-landing::before { display: none; }
 @media (min-width: 901px) { .hero-landing .hero-inner { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 56px; } }
 .hero-landing h1 { font-size: clamp(2rem, 3.4vw, 3rem); margin: 0 0 28px; max-width: 14em; }
+/* Заголовок головної — градієнт у кольорах палітри, що повільно «переливається» (як у Stripe / Linear):
+   градієнт удвічі ширший за текст і дзеркальний, тож зсув на 200% замикає цикл без стрибка.
+   Світла тема: темно-зелений → зелений; темна: білий → блакитний → м'ятний. Без руху (prefers-reduced-motion)
+   анімація зупиняється — лишається статичний градієнт. */
+@supports ((-webkit-background-clip: text) or (background-clip: text)) {
+  .hero-landing h1 {
+    --title-a: var(--dark-green); --title-b: #138A1C; --title-c: var(--green);
+    background: linear-gradient(100deg, var(--title-a) 0%, var(--title-b) 22%, var(--title-c) 40%, var(--title-b) 58%, var(--title-a) 80%, var(--title-a) 100%)
+      0 50% / 200% 100%;
+    -webkit-background-clip: text; background-clip: text;
+    color: transparent; -webkit-text-fill-color: transparent;
+    animation: rise .7s var(--ease) backwards, title-flow 7s linear infinite; /* rise — поява, як у решти .hero-text */
+  }
+  body.blackout .hero-landing h1 { --title-a: var(--white); --title-b: var(--blue); --title-c: var(--mint); }
+}
+@keyframes title-flow { to { background-position: -200% 50%; } }
 .hero-landing .lead { max-width: 36em; margin: 0 0 32px; } /* кнопок вибору режиму під текстом більше немає — відступ до чіпів дає сам абзац */
 .hero-landing .hero-cta { margin: 22px 0 32px; gap: 18px; }
 .hero-chips { gap: 14px 18px; }
