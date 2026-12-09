@@ -56,8 +56,8 @@ export const EN = {
 
   // ---- Головна (js/views/landing.js, js/mode.js) ----
   'Енергетичний Airbnb для України': 'The Airbnb of energy for Ukraine',
-  'Знайдіть розетку чи зарядну станцію поруч — або заробляйте на надлишку своєї сонячної станції. Оберіть, з чим прийшли: змінити режим можна будь-коли у шапці сайту.':
-    'Find a socket or charging station nearby — or earn from the surplus of your solar station. Pick what brought you here: you can switch modes anytime in the site header.',
+  'Знайдіть розетку чи зарядну станцію поруч — або заробляйте на надлишку своєї сонячної станції. Оберіть, з чим прийшли, перемикачем у шапці сайту — змінити режим можна будь-коли.':
+    'Find a socket or charging station nearby — or earn from the surplus of your solar station. Pick what brought you here with the switch in the site header — you can change modes anytime.',
   'Знайти розетку': 'Find a socket',
   'Здати свою енергію': 'Share your energy',
   'Потрібно зарядити електромобіль, EcoFlow чи телефон — знайдіть точку поруч і забронюйте час.':

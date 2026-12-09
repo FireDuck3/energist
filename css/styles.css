@@ -194,9 +194,6 @@ body.blackout .btn-primary { color: #141833; }
 .segment:hover { color: var(--text); }
 .segment.active { background: var(--surface); color: var(--indigo); box-shadow: var(--shadow); }
 .header-right { display: flex; align-items: center; gap: 18px; }
-/* Режим ще не обрано (перший захід) — перемикача немає, і саме він відштовхував праву групу:
-   притискаємо її до правого краю самі, щоб шапка не з'їжджала до логотипа. */
-.logo + .header-right { margin-left: auto; }
 .nav-link {
   color: var(--muted); text-decoration: none; font-weight: 600; font-size: .95rem; padding-bottom: 2px;
   background: linear-gradient(currentColor, currentColor) 0 100% / 0 2px no-repeat;
@@ -1419,14 +1416,8 @@ body.blackout .segmented { background: var(--surface); } /* --paper у темн�
 .hero-landing::before { display: none; }
 @media (min-width: 901px) { .hero-landing .hero-inner { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 56px; } }
 .hero-landing h1 { font-size: clamp(2rem, 3.4vw, 3rem); margin: 0 0 28px; max-width: 14em; }
-.hero-landing .lead { max-width: 36em; margin: 0; }
+.hero-landing .lead { max-width: 36em; margin: 0 0 32px; } /* кнопок вибору режиму під текстом більше немає — відступ до чіпів дає сам абзац */
 .hero-landing .hero-cta { margin: 22px 0 32px; gap: 18px; }
-/* «Здати свою енергію» — м'ятна в обох темах, щоб відрізнялась від «Знайти розетку» */
-.btn-primary.choice-btn-host, body.blackout .btn-primary.choice-btn-host { background: var(--mint); color: var(--dark-green); }
-.btn-primary.choice-btn-host:hover:not(:disabled) { background: #BCDBC5; box-shadow: 0 10px 22px -10px rgba(207, 237, 216, .8); }
-/* У темній темі — біла замість м'ятної */
-body.blackout .btn-primary.choice-btn-host { background: var(--white); color: var(--dark-blue); }
-body.blackout .btn-primary.choice-btn-host:hover:not(:disabled) { background: #DADADA; box-shadow: 0 10px 22px -10px rgba(241, 241, 241, .6); }
 .hero-chips { gap: 14px 18px; }
 .hero-chips li {
   background: transparent; border: 2px solid var(--chip-line); color: var(--text); box-shadow: none; backdrop-filter: none;
@@ -1542,6 +1533,7 @@ body.blackout .auth .btn-secondary, body.blackout .auth-card .btn-secondary { ba
   .hero-landing .hero-art { order: 1; }
   .hero-landing .hero-art img { max-height: 300px; width: 100%; }
   .hero-landing h1 { font-size: 2rem; margin-bottom: 18px; }
+  .hero-landing .lead { margin-bottom: 24px; }
   .hero-landing .hero-cta { flex-direction: column; align-items: stretch; margin: 16px 0 24px; }
   .hero-landing .btn-lg { width: 100%; justify-content: flex-start; padding: 0 26px; }
   .hero-chips { flex-direction: column; align-items: stretch; }

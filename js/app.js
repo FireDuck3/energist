@@ -120,7 +120,8 @@ function renderHeader() {
   replaceKeepingFocus(document.getElementById('site-header'),
     h('div', { class: 'container header-inner' },
       h('a', { class: 'logo', href: '#/', 'aria-label': t('Wattway — на головну') }, logoMark()), // завжди головна, навіть коли режим обрано
-      mode && h('nav', { class: 'segmented mode-switch', 'aria-label': t('Режим') },
+      // Перемикач режиму видно завжди: на головній ним і обирають режим уперше (поки не обрано — жоден не активний).
+      h('nav', { class: 'segmented mode-switch', 'aria-label': t('Режим') },
         ['guest', 'host'].map((m) => h('button', { type: 'button', class: `segment${mode === m ? ' active' : ''}`,
           'aria-pressed': String(mode === m), 'aria-label': t(MODES[m].label), title: t(MODES[m].label), onclick: () => switchMode(m) },
         icon(MODES[m].icon, { size: 18 }), h('span', { class: 'mode-label' }, t(MODES[m].short))))),

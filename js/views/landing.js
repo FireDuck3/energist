@@ -1,8 +1,8 @@
-// Вхід: людина обирає, з чим прийшла, — «Я роздаю енергію» чи «Я шукаю енергію».
-// Від вибору залежить увесь інтерфейс (js/mode.js); вибір запам'ятовується.
+// Вхід: що таке WattWay і як це працює в обох режимах. Сам режим («Я роздаю енергію» чи «Я шукаю енергію»)
+// обирають перемикачем у шапці (js/app.js renderHeader, js/mode.js); вибір запам'ятовується.
 import { h, revealOnScroll } from '../ui.js';
-import { MODES, chooseMode } from '../mode.js';
-import { icon, withIcon, logoW } from '../icons.js';
+import { MODES } from '../mode.js';
+import { withIcon, logoW } from '../icons.js';
 import { t } from '../i18n.js';
 
 const STEPS = {
@@ -20,12 +20,6 @@ const STEPS = {
   ],
 };
 
-// Дві кнопки вибору режиму: «Знайти розетку» (гість) і «Здати свою енергію» (господар) — обидві зелені.
-const CHOICES = {
-  guest: { icon: 'plug', text: 'Знайти розетку', cls: 'btn-primary' },
-  host: { icon: 'sun', text: 'Здати свою енергію', cls: 'btn-primary' },
-};
-
 // Чіпи «Перевага» з макета — те, що дає WattWay.
 export const PERKS = [
   'Точки й публічні станції на карті',
@@ -40,29 +34,13 @@ const HERO_ART = 'assets/hero-solar.svg';
 // Та сама сцена з місяцем замість сонця — показується лише в темній темі (body.blackout).
 const HERO_ART_NIGHT = 'assets/hero-solar-night.svg';
 
-function choiceButton(mode, current, pick) {
-  const c = CHOICES[mode];
-  return h('button', { type: 'button', class: `btn btn-lg ${c.cls} choice-btn choice-btn-${mode}${current === mode ? ' current' : ''}`,
-    title: t(MODES[mode].label), 'aria-describedby': `mode-${mode}-lead`, onclick: () => pick(mode) },
-  icon(c.icon), h('span', { class: 'choice-btn-text' }, t(c.text)));
-}
-
-// Опис режиму для екранних читачів — поза кнопкою, щоб не подовжувати її назву.
-const choiceLead = (mode) => h('span', { class: 'sr-only', id: `mode-${mode}-lead` }, `${t(MODES[mode].label)}. ${t(MODES[mode].lead)}`);
-
-export function render(_params, root, store, session) { // session — для chooseMode
-  const current = store?.getState().mode ?? null;
-  const pick = (mode) => {
-    location.hash = store ? chooseMode(mode, { store, session }) : MODES[mode].home;
-  };
+export function render(_params, root) {
   root.append(
     h('section', { class: 'hero hero-landing' },
       h('div', { class: 'container hero-inner' },
         h('div', { class: 'hero-text' },
           h('h1', {}, t('Енергетичний Airbnb для України')),
-          h('p', { class: 'lead' }, t('Знайдіть розетку чи зарядну станцію поруч — або заробляйте на надлишку своєї сонячної станції. Оберіть, з чим прийшли: змінити режим можна будь-коли у шапці сайту.')),
-          h('div', { class: 'hero-cta' }, choiceButton('guest', current, pick), choiceButton('host', current, pick),
-            choiceLead('guest'), choiceLead('host')),
+          h('p', { class: 'lead' }, t('Знайдіть розетку чи зарядну станцію поруч — або заробляйте на надлишку своєї сонячної станції. Оберіть, з чим прийшли, перемикачем у шапці сайту — змінити режим можна будь-коли.')),
           h('ul', { class: 'hero-chips', 'aria-label': t('Переваги WattWay') }, PERKS.map((p) => h('li', {}, t(p))))),
         h('div', { class: 'hero-art' },
           h('img', { class: 'hero-art-day', src: HERO_ART, width: 603, height: 596, fetchpriority: 'high', alt: t('Монтажники встановлюють сонячні панелі на даху будинку із зарядною станцією') }),
