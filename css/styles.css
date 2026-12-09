@@ -1396,9 +1396,10 @@ body.blackout .btn-paper { background: var(--white); color: var(--dark-blue); } 
 .logo-rest { font-family: var(--font-logo); font-weight: 500; font-size: 1.6rem; color: var(--logo-accent); letter-spacing: -.01em; margin-bottom: -1px; }
 .nav-link { font-family: var(--font-display); font-weight: 600; color: var(--text); }
 .nav-link.active, .nav-link:hover { color: var(--heading); background-image: linear-gradient(var(--indigo), var(--indigo)); }
-.segmented { background: var(--paper); }
+.segmented { background: transparent; } /* без підкладки, як у темній темі */
 .segment { color: var(--text); }
 .segment.active { background: var(--indigo); color: var(--on-accent); box-shadow: none; }
+body.blackout .segment.active { background: var(--white); color: var(--dark-blue); } /* у темній темі обраний режим білий */
 .bell-button { background: var(--paper); border-color: transparent; color: var(--heading); }
 .bell-button:hover, .bell-button[aria-expanded="true"] { border-color: var(--indigo); color: var(--heading); }
 .account-button { background: transparent; border-color: transparent; font-family: var(--font-display); font-weight: 500; color: var(--heading); }
@@ -1424,6 +1425,9 @@ body.blackout .btn-paper { background: var(--white); color: var(--dark-blue); } 
 /* «Здати свою енергію» — м'ятна в обох темах, щоб відрізнялась від «Знайти розетку» */
 .btn-primary.choice-btn-host, body.blackout .btn-primary.choice-btn-host { background: var(--mint); color: var(--dark-green); }
 .btn-primary.choice-btn-host:hover:not(:disabled) { background: #BCDBC5; box-shadow: 0 10px 22px -10px rgba(207, 237, 216, .8); }
+/* У темній темі — біла замість м'ятної */
+body.blackout .btn-primary.choice-btn-host { background: var(--white); color: var(--dark-blue); }
+body.blackout .btn-primary.choice-btn-host:hover:not(:disabled) { background: #DADADA; box-shadow: 0 10px 22px -10px rgba(241, 241, 241, .6); }
 .hero-chips { gap: 14px 18px; }
 .hero-chips li {
   background: transparent; border: 2px solid var(--chip-line); color: var(--text); box-shadow: none; backdrop-filter: none;
@@ -1715,8 +1719,11 @@ button, input, select, textarea { font-family: inherit; }
 .map-sidebar .search-input { height: 52px; }
 .map-actions { gap: 10px; margin-bottom: 28px; }
 .map-actions .btn-sm { min-height: 40px; padding: 0 18px; font-size: .92rem; }
+.map-actions .btn-secondary { box-shadow: none; } /* без обводки — «Моє місце» й «Список» */
+.map-actions .btn-primary { min-height: 46px; padding: 0 22px; font-size: 1.05rem; } /* «Знайти найближчу зарядку» — головна дія */
 .filters { gap: 24px; margin-bottom: 24px; }
 .filter-row { row-gap: 12px; }
+.filters .filter-label { font-size: 1.05rem; font-weight: 700; }
 .filters .chips { gap: 10px; }
 .filters .chip { min-height: 38px; padding: 6px 16px; font-size: .92rem; }
 .filter-row:has(.range) { column-gap: 16px; }
