@@ -1766,17 +1766,21 @@ button, input, select, textarea { font-family: inherit; }
 
 /* ---- Шапка й підвал: більші відступи всередині контейнера (з боків і по висоті) ---- */
 :root { --header-h: 88px; }
-.site-header .header-inner, .site-footer .footer-inner { padding-inline: 48px; }
+/* Лендинг — ті самі бічні відступи, щоб заголовок і текст стояли рівно під логотипом */
+.site-header .header-inner, .site-footer .footer-inner,
+.hero-landing > .container, .how-section > .container { padding-inline: 48px; }
 .site-footer { padding-block: 28px; }
 @media (max-width: 1100px) {
   .site-header .header-inner { padding-block: 14px; }
 }
 @media (max-width: 900px) {
   :root { --header-h: auto; }
-  .site-header .header-inner, .site-footer .footer-inner { padding-inline: 28px; }
+  .site-header .header-inner, .site-footer .footer-inner,
+  .hero-landing > .container, .how-section > .container { padding-inline: 28px; }
 }
 @media (max-width: 768px) {
-  .site-header .header-inner, .site-footer .footer-inner { padding-inline: 20px; }
+  .site-header .header-inner, .site-footer .footer-inner,
+  .hero-landing > .container, .how-section > .container { padding-inline: 20px; }
   .site-header .header-inner { padding-block: 12px; }
   .site-footer { padding-block: 22px; }
 }
