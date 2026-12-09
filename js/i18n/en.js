@@ -70,7 +70,7 @@ export const EN = {
   'Чат із господарем': 'Chat with the host',
   'Відгуки й перевірені точки': 'Reviews and verified spots',
   'Точки, що працюють у блекаут': 'Spots that work during blackouts',
-  'Будинок із сонячною станцією, що ділиться енергією': 'A house with a solar station sharing its energy',
+  'Монтажники встановлюють сонячні панелі на даху будинку із зарядною станцією': 'Installers mounting solar panels on the roof of a house with an EV charging station',
   'Як це працює?': 'How does it work?',
   'Пошук': 'Search',
   'Знаходиш точку на карті поруч — з ціною, графіком і типом конектора': 'Find a spot on the map nearby — with price, hours and connector type',

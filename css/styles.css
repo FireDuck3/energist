@@ -1434,7 +1434,12 @@ body.blackout .btn-primary.choice-btn-host:hover:not(:disabled) { background: #D
   font-family: var(--font-chip); font-weight: 500; font-size: 1rem; padding: 8px 22px;
 }
 .hero-landing .hero-art img { border-radius: 0; box-shadow: none; animation: none; }
-@media (min-width: 901px) { .hero-landing .hero-art img { aspect-ratio: 521 / 647; max-height: 600px; } }
+/* Ізометрична SVG майже квадратна — показуємо цілою, без обрізання */
+.hero-landing .hero-art img { object-fit: contain; }
+/* У темній темі — варіант із місяцем замість сонця */
+.hero-art-night, body.blackout .hero-art-day { display: none; }
+body.blackout .hero-art-night { display: block; }
+@media (min-width: 901px) { .hero-landing .hero-art img { max-height: 600px; } }
 .section-alt { background: var(--surface); }
 
 /* ---- Особистий кабінет (PC2: меню ліворуч, картка профілю праворуч) ---- */
@@ -1536,7 +1541,7 @@ body.blackout .auth .btn-secondary, body.blackout .auth-card .btn-secondary { ba
   .hero-landing { padding: 32px 0 40px; }
   .hero-landing .hero-inner { grid-template-columns: 1fr; gap: 28px; }
   .hero-landing .hero-art { order: 1; }
-  .hero-landing .hero-art img { max-height: 260px; aspect-ratio: auto; width: 100%; }
+  .hero-landing .hero-art img { max-height: 300px; width: 100%; }
   .hero-landing h1 { font-size: 2rem; margin-bottom: 18px; }
   .hero-landing .hero-cta { flex-direction: column; align-items: stretch; margin: 16px 0 24px; }
   .hero-landing .btn-lg { width: 100%; justify-content: flex-start; padding: 0 26px; }
