@@ -1418,6 +1418,9 @@ body.blackout .btn-paper { background: var(--white); color: var(--dark-blue); } 
 .hero-landing h1 { font-size: clamp(2rem, 3.4vw, 3rem); margin: 0 0 28px; max-width: 14em; }
 .hero-landing .lead { max-width: 36em; margin: 0; }
 .hero-landing .hero-cta { margin: 22px 0 32px; gap: 18px; }
+/* «Здати свою енергію» — м'ятна в обох темах, щоб відрізнялась від «Знайти розетку» */
+.btn-primary.choice-btn-host, body.blackout .btn-primary.choice-btn-host { background: var(--mint); color: var(--dark-green); }
+.btn-primary.choice-btn-host:hover:not(:disabled) { background: #BCDBC5; box-shadow: 0 10px 22px -10px rgba(207, 237, 216, .8); }
 .hero-chips { gap: 14px 18px; }
 .hero-chips li {
   background: transparent; border: 2px solid var(--chip-line); color: var(--text); box-shadow: none; backdrop-filter: none;
