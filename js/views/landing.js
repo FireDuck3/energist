@@ -1,7 +1,7 @@
 // Вхід: що таке WattWay і як це працює в обох режимах. Сам режим («Я роздаю енергію» чи «Я шукаю енергію»)
 // обирають перемикачем у шапці (js/app.js renderHeader, js/mode.js); вибір запам'ятовується.
 import { h, revealOnScroll } from '../ui.js';
-import { MODES } from '../mode.js';
+import { MODES, chooseMode } from '../mode.js';
 import { withIcon, logoW } from '../icons.js';
 import { t } from '../i18n.js';
 
@@ -20,13 +20,14 @@ const STEPS = {
   ],
 };
 
-// Чіпи «Перевага» з макета — те, що дає WattWay.
+// Чіпи «Перевага» з макета — те, що дає WattWay. Кожен — кнопка: вмикає режим гостя
+// й відкриває те, про що говорить (карту з потрібним фільтром або чати).
 export const PERKS = [
-  'Точки й публічні станції на карті',
-  'Бронювання часу за хвилину',
-  'Чат із господарем',
-  'Відгуки й перевірені точки',
-  'Точки, що працюють у блекаут',
+  { text: 'Точки й публічні станції на карті', to: '#/map' },
+  { text: 'Бронювання часу за хвилину', to: '#/map', filters: { availableNow: true } },
+  { text: 'Чат із господарем', to: '#/chats' },
+  { text: 'Відгуки й перевірені точки', to: '#/map', filters: { minRating: 4.5 } },
+  { text: 'Точки, що працюють у блекаут', to: '#/map', filters: { blackoutReady: true } },
 ];
 
 // Ілюстрація праворуч від заголовка: власна ізометрична SVG (будинок із СЕС, монтаж панелей, зарядна станція).
@@ -34,14 +35,22 @@ const HERO_ART = 'assets/hero-solar.svg';
 // Та сама сцена з місяцем замість сонця — показується лише в темній темі (body.blackout).
 const HERO_ART_NIGHT = 'assets/hero-solar-night.svg';
 
-export function render(_params, root) {
+export function render(_params, root, store, session) {
+  const openPerk = (perk) => {
+    if (store) {
+      chooseMode('guest', { store, session });
+      if (perk.to === '#/map') { store.resetFilters(); if (perk.filters) store.setFilters(perk.filters); }
+    }
+    location.hash = perk.to;
+  };
   root.append(
     h('section', { class: 'hero hero-landing' },
       h('div', { class: 'container hero-inner' },
         h('div', { class: 'hero-text' },
           h('h1', {}, t('Енергетичний Airbnb для України')),
           h('p', { class: 'lead' }, t('Знайдіть розетку чи зарядну станцію поруч — або заробляйте на надлишку своєї сонячної станції. Оберіть, з чим прийшли, перемикачем у шапці сайту — змінити режим можна будь-коли.')),
-          h('ul', { class: 'hero-chips', 'aria-label': t('Переваги WattWay') }, PERKS.map((p) => h('li', {}, t(p))))),
+          h('ul', { class: 'hero-chips', 'aria-label': t('Переваги WattWay') }, PERKS.map((p) =>
+            h('li', {}, h('button', { type: 'button', class: 'hero-chip', onclick: () => openPerk(p) }, t(p.text)))))),
         h('div', { class: 'hero-art' },
           h('img', { class: 'hero-art-day', src: HERO_ART, width: 603, height: 596, fetchpriority: 'high', alt: t('Монтажники встановлюють сонячні панелі на даху будинку із зарядною станцією') }),
           h('img', { class: 'hero-art-night', src: HERO_ART_NIGHT, width: 603, height: 596, loading: 'lazy', alt: t('Монтажники встановлюють сонячні панелі на даху будинку із зарядною станцією') })))),

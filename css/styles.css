@@ -250,14 +250,16 @@ body.blackout .btn-primary { color: #141833; }
 .lead { font-size: 1.15rem; color: var(--muted); max-width: 34em; }
 .hero-cta { display: flex; flex-wrap: wrap; gap: 12px; margin: 28px 0 24px; }
 .hero-chips { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 10px; }
-.hero-chips li {
+/* Чіп — кнопка (js/views/landing.js PERKS): курсор-рука, а не текстовий, і власний вигляд замість кнопки браузера */
+.hero-chip {
+  display: block; width: 100%; font: inherit; text-align: inherit; cursor: pointer; user-select: none;
   background: color-mix(in srgb, var(--surface) 85%, transparent); border: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
   border-radius: 999px; padding: 7px 14px; font-size: .9rem; color: var(--muted);
   box-shadow: 0 2px 8px rgba(73, 80, 188, .06); backdrop-filter: blur(6px);
-  transition: transform .3s var(--spring), box-shadow .3s var(--ease);
+  transition: transform .3s var(--spring), box-shadow .3s var(--ease), background-color .2s var(--ease);
 }
-@media (hover: hover) { .hero-chips li:hover { transform: translateY(-2px); box-shadow: var(--shadow); } }
-.hero-chips b { color: var(--text); }
+@media (hover: hover) { .hero-chip:hover { transform: translateY(-2px); box-shadow: var(--shadow); } }
+.hero-chip:active { transform: scale(.96); }
 .hero-art img {
   border-radius: 32px; box-shadow: var(--shadow-lg); max-height: 560px; width: 100%; height: auto; object-fit: cover;
   animation: float 7s ease-in-out 1.2s infinite;
@@ -1443,10 +1445,11 @@ body.blackout .segmented { background: var(--surface); } /* --paper у темн�
 .hero-landing .lead { max-width: 36em; margin: 0 0 32px; } /* кнопок вибору режиму під текстом більше немає — відступ до чіпів дає сам абзац */
 .hero-landing .hero-cta { margin: 22px 0 32px; gap: 18px; }
 .hero-chips { gap: 14px 18px; }
-.hero-chips li {
+.hero-chip {
   background: transparent; border: 2px solid var(--chip-line); color: var(--text); box-shadow: none; backdrop-filter: none;
   font-family: var(--font-chip); font-weight: 500; font-size: 1rem; padding: 8px 22px;
 }
+.hero-chip:hover { background: color-mix(in srgb, var(--chip-line) 14%, transparent); }
 .hero-landing .hero-art img { border-radius: 0; box-shadow: none; animation: none; }
 /* Ізометрична SVG майже квадратна — показуємо цілою, без обрізання */
 .hero-landing .hero-art img { object-fit: contain; }
@@ -1562,7 +1565,7 @@ body.blackout .auth-buttons .btn-secondary { box-shadow: none; } /* «Увійт
   .hero-landing .hero-cta { flex-direction: column; align-items: stretch; margin: 16px 0 24px; }
   .hero-landing .btn-lg { width: 100%; justify-content: flex-start; padding: 0 26px; }
   .hero-chips { flex-direction: column; align-items: stretch; }
-  .hero-chips li { text-align: center; }
+  .hero-chip { text-align: center; }
   .logo-rest { font-size: 1.35rem; }
   .logo-w { width: 26px; }
   .switch-icon { display: none; } /* на телефоні шапка тісна: лишається сам перемикач */

@@ -18,6 +18,30 @@ test('головна: екран вибору — «Я роздаю енергі
   } finally { cleanup?.(); }
 });
 
+test('головна: чіпи переваг — справжні кнопки, що вмикають режим гостя й ведуть куди обіцяють', () => {
+  const root = document.createElement('div');
+  const store = createStore(memoryStorage());
+  store.setFilters({ power: 'gt150' }); // старий фільтр не має ховати те, що показує чіп
+  const before = location.hash;
+  const cleanup = render({}, root, store);
+  try {
+    const chips = [...root.querySelectorAll('.hero-chips li > button.hero-chip')];
+    eq(chips.length, 5);
+    eq(chips.every((b) => b.type === 'button'), true);
+    const pick = (i) => { chips[i].click(); const f = store.getState().filters; return [store.getState().mode, location.hash, f]; };
+    let [mode, hash, f] = pick(0);
+    eq([mode, hash, f.power, f.availableNow, f.minRating, f.blackoutReady], ['guest', '#/map', null, false, 0, false]);
+    [mode, hash, f] = pick(1);
+    eq([mode, hash, f.availableNow], ['guest', '#/map', true]);
+    [mode, hash] = pick(2);
+    eq([mode, hash], ['guest', '#/chats']);
+    [mode, hash, f] = pick(3);
+    eq([mode, hash, f.minRating, f.availableNow], ['guest', '#/map', 4.5, false]);
+    [mode, hash, f] = pick(4);
+    eq([mode, hash, f.blackoutReady, f.minRating], ['guest', '#/map', true, 0]);
+  } finally { cleanup?.(); history.replaceState(null, '', before || location.pathname); }
+});
+
 test('головна: «Як це працює?» — дві картки з вкладкою режиму й нумерованими кроками, як у макеті', () => {
   const root = document.createElement('div');
   const cleanup = render({}, root, createStore(memoryStorage()));
